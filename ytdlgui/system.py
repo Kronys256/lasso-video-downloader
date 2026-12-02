@@ -124,6 +124,33 @@ def style_titlebar(hwnd, theme_name, palette="clay"):
         pass
 
 
+_window_icons = []   # icônes en place : gardées jusqu'au remplacement suivant
+
+
+def set_window_icon(hwnd, ico_path):
+    """Icône de la barre de titre et de la barre des tâches (l'icône de l'exe, elle, ne
+    change pas). Sans effet hors de Windows."""
+    if not IS_WINDOWS or not hwnd or not os.path.isfile(ico_path):
+        return
+    try:
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+        dpi = user32.GetDpiForWindow(ctypes.c_void_p(hwnd)) or 96
+        loaded = []
+        for which, size in ((0, 16), (1, 32)):   # ICON_SMALL, ICON_BIG
+            px = size * dpi // 96
+            icon = user32.LoadImageW(None, ico_path, 1, px, px, 0x10)   # IMAGE_ICON, LR_LOADFROMFILE
+            if icon:
+                user32.SendMessageW(hwnd, 0x80, which, icon)   # WM_SETICON
+                loaded.append(icon)
+        for icon in _window_icons:
+            user32.DestroyIcon(ctypes.c_void_p(icon))
+        _window_icons[:] = loaded
+    except Exception:
+        pass
+
+
 def notify_done(hwnd, had_errors):
     """Petit signal (son + clignotement de la barre des tâches) quand une file se termine
     naturellement, utile si la fenêtre tourne en arrière-plan pendant une longue playlist.

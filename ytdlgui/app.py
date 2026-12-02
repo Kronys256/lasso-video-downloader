@@ -222,6 +222,7 @@ class Api:
         self._busy_binary = False
         self._force_close = False
         self._window = None
+        self._shown_once = False
         self._hwnd = None
         # Proxy local (aperçu et passages YouTube) et sessions d'aperçu de l'éditeur
         self._proxy = StreamProxy(network=self._network)
@@ -243,6 +244,22 @@ class Api:
         window.events.closing += self._on_closing
         window.events.maximized += lambda *_: setattr(self, "_maximized", True)
         window.events.restored += lambda *_: setattr(self, "_maximized", False)
+
+    def page_ready(self):
+        """Appelé par la page une fois l'interface dessinée : la fenêtre, créée cachée,
+        s'affiche alors directement dans sa palette."""
+        with self._lock:
+            if self._window is None or self._shown_once:
+                return
+            self._shown_once = True
+        try:
+            self._window.show()
+        except Exception:
+            return   # fenêtre déjà fermée
+        # pywebview affiche puis masque aussitôt une fenêtre créée cachée : l'événement
+        # « shown » arrive alors qu'elle est invisible et _on_shown ne la trouve pas. Elle
+        # est visible maintenant : barre de titre et icône aux couleurs de la palette.
+        self._on_shown()
 
     def _on_shown(self, *_args):
         self._hwnd = system.find_main_hwnd()
@@ -481,8 +498,9 @@ class Api:
 
     # ---------------------------------------------------------- réglages
     def _style_titlebar(self):
-        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]),
-                              self._settings["ui_palette"])
+        palette = self._settings["ui_palette"]
+        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]), palette)
+        system.set_window_icon(self._hwnd, resource_path("assets", "palettes", palette + ".ico"))
 
     def set_setting(self, name, value):
         if name not in self._defaults or name in ("ui_lang",):
@@ -1018,8 +1036,14 @@ def run():
         T("app.title"), url=resource_path("ytdlgui", "web", "index.html"), js_api=api,
         width=w, height=h, x=x, y=y, min_size=MIN_SIZE, maximized=api._maximized,
         background_color=system.titlebar_colors(theme_name, api._settings["ui_palette"])["caption"], text_select=True,
+        # Cachée jusqu'à ce que la page soit dessinée dans sa palette (page_ready) : sinon le
+        # moteur de rendu montre un instant son propre fond gris avant l'interface.
+        hidden=True,
     )
     api._attach(window)
+    fallback = threading.Timer(10, api.page_ready)   # page muette : la fenêtre s'affiche quand même
+    fallback.daemon = True
+    fallback.start()
     # Windows (WinForms) lit un .ico ; GTK et Qt, un .png
     icon = resource_path("assets", "icon.ico" if os.name == "nt" else "icon.png")
     webview.start(http_server=True, icon=icon if os.path.isfile(icon) else None)

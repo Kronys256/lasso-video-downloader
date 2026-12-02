@@ -2902,6 +2902,9 @@ async function boot() {
   applyTheme();
   renderApp();
   $('#app').removeAttribute('aria-busy');
+  // L'interface est construite dans sa palette : la fenêtre, cachée jusque-là, peut s'afficher.
+  // Pas de requestAnimationFrame ici : il ne se déclenche pas tant que la fenêtre est cachée.
+  setTimeout(() => call('page_ready'), 30);
 
   document.addEventListener('keydown', onKey);
   document.addEventListener('paste', onPaste);
