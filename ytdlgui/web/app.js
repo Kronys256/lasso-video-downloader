@@ -1181,7 +1181,7 @@ function renderField(f) {
       S.ui.cmd = pre;
       paintCommand();
       return h('div', { class: 'term' },
-        h('div', { class: 'term__bar' }, h('i'), h('i'), h('i'),
+        h('div', { class: 'term__bar' },
           h('button', { class: 'btn btn--sm', type: 'button', onclick: copyCommand }, icon('copy'), T('adv.copy'))),
         pre);
     }
@@ -1313,7 +1313,7 @@ function modal({ title, ic, kind, body, foot, wide, size, closable = true, onClo
     h('h2', null, title),
     headExtra || null,
     closable ? iconBtn('x', T('an.close'), request) : null);
-  const cls = 'dialog' + (wide ? ' dialog--wide' : '') + (size ? ' dialog--' + size : '');
+  const cls = 'dialog' + (wide ? ' dialog--wide' : '') + (size ? ' dialog--' + size : '') + (kind ? ' dialog--' + kind : '');
   const dlg = h('div', { class: cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     head, h('div', { class: 'dialog__body' + (wide ? ' an-body' : '') }, body),
     foot ? h('div', { class: 'dialog__foot' }, foot) : null);
@@ -2426,7 +2426,7 @@ function updateUpdChip() {
   const slot = S.ui.updSlot, u = S.update;
   if (!slot) return;
   slot.replaceChildren(u ? h('button', { class: 'upd-chip', type: 'button', onclick: () => openUpdate(u) },
-    icon('sparkles'), T(u.state === 'ready' ? 'upd.badge.ready' : 'upd.badge', { v: u.version })) : '');
+    icon('download'), T(u.state === 'ready' ? 'upd.badge.ready' : 'upd.badge', { v: u.version })) : '');
 }
 
 // Raccourcis vers Lasso (menu Démarrer et recherche Windows, ou menu des applications ;
