@@ -193,7 +193,10 @@ function resolvedTheme() {
 }
 function applyTheme() {
   document.documentElement.dataset.theme = resolvedTheme();
+  document.documentElement.dataset.palette = S.settings.ui_palette || 'clay';
 }
+// Palettes (réglage ui_palette, couleurs dans app.css) et la teinte de leur pastille
+const PALETTES = [['clay', '#c9764f'], ['cosmique', '#c084fc'], ['arcade', '#ffcc00'], ['controle', '#60a5fa'], ['sauge', '#4f9e6c']];
 
 // ------------------------------------------------------------------ réglages
 const sendTimers = {};
@@ -267,6 +270,18 @@ function renderSidebar() {
       } }, icon(ic));
     themeSeg.append(b);
   }
+  const palRow = h('div', { class: 'palettes', role: 'radiogroup', 'aria-label': L('top.palette') });
+  for (const [code, color] of PALETTES) {
+    const b = h('button', { type: 'button', role: 'radio', class: 'palette', style: '--swatch:' + color,
+      title: L('top.palette') + ' : ' + T('pal.' + code), 'aria-label': T('pal.' + code),
+      'aria-checked': String((S.settings.ui_palette || 'clay') === code),
+      onclick: () => {
+        setSetting('ui_palette', code);
+        applyTheme();
+        for (const x of palRow.children) x.setAttribute('aria-checked', String(x === b));
+      } });
+    palRow.append(b);
+  }
   const langSel = h('select', { 'aria-label': L('top.language'), title: L('top.language'), onchange: e => changeLang(e.target.value) },
     h('option', { value: 'auto' }, T('lang.auto')),
     S.langs.map(([code, name]) => h('option', { value: code }, name)));
@@ -279,7 +294,7 @@ function renderSidebar() {
         h('button', { class: 'brand__ver', type: 'button', title: T('hist.open'), onclick: openHistory }, 'v' + S.version + ' · yt-dlp'),
         S.ui.updSlot = h('div', { class: 'upd-slot' }))),
     nav,
-    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, themeSeg, h('div', { class: 'select select--sm' }, langSel))));
+    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, themeSeg, palRow, h('div', { class: 'select select--sm' }, langSel))));
   updateBins();
   updateBadges();
   updateUpdChip();

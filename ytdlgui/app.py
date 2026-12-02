@@ -73,6 +73,7 @@ def default_settings(base_dir):
     return {
         "ui_lang": "auto",
         "ui_theme": "auto",
+        "ui_palette": "clay",     # couleurs : clay ou une palette de system.PALETTES
         # Téléchargement
         "dest_dir": os.path.join(os.path.expanduser("~"), "Downloads"),
         "preset": "preset.1080",
@@ -166,6 +167,8 @@ def normalize_settings(values):
         v["preset"] = "preset.1080"
     if v["ui_theme"] not in THEME_CODES:
         v["ui_theme"] = "auto"
+    if v["ui_palette"] not in system.PALETTES:
+        v["ui_palette"] = "clay"
     if v["max_concurrent"] not in ("1", "2", "3", "4"):
         v["max_concurrent"] = "1"
     if v["mode"] not in ("video", "audio", "video_only"):
@@ -243,7 +246,7 @@ class Api:
 
     def _on_shown(self, *_args):
         self._hwnd = system.find_main_hwnd()
-        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]))
+        self._style_titlebar()
 
     def _on_closing(self, *_args):
         if not self._force_close and any(
@@ -477,13 +480,17 @@ class Api:
         self._check_version(ytdlp)
 
     # ---------------------------------------------------------- réglages
+    def _style_titlebar(self):
+        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]),
+                              self._settings["ui_palette"])
+
     def set_setting(self, name, value):
         if name not in self._defaults or name in ("ui_lang",):
             return None
         with self._lock:
             self._settings[name] = _coerce(self._defaults[name], value)
-        if name == "ui_theme":
-            system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]))
+        if name in ("ui_theme", "ui_palette"):
+            self._style_titlebar()
         if name != "password":
             self._save()
         if name in ("ytdlp_path", "ffmpeg_path"):
@@ -1010,7 +1017,7 @@ def run():
     window = webview.create_window(
         T("app.title"), url=resource_path("ytdlgui", "web", "index.html"), js_api=api,
         width=w, height=h, x=x, y=y, min_size=MIN_SIZE, maximized=api._maximized,
-        background_color=system.TITLEBAR[theme_name]["caption"], text_select=True,
+        background_color=system.titlebar_colors(theme_name, api._settings["ui_palette"])["caption"], text_select=True,
     )
     api._attach(window)
     # Windows (WinForms) lit un .ico ; GTK et Qt, un .png
