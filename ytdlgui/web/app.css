@@ -486,6 +486,10 @@ body {
   user-select: none;
   -webkit-user-select: none;
 }
+/* Avant la lecture des réglages, la page ne connaît pas encore la palette : transparente,
+   elle laisse voir le fond de la fenêtre, déjà à la couleur de la palette choisie (cf.
+   run() dans app.py), au lieu d'un éclair aux couleurs de Clay. */
+html:not([data-palette]) body { background: transparent; }
 input, textarea, select, button { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
