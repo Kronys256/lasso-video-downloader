@@ -13,7 +13,7 @@ IS_WINDOWS = os.name == "nt"
 TITLEBAR = {
     "clay": {"dark": dict(caption="#1c1612", text="#f4e9df", border="#382c24"),
              "light": dict(caption="#f7eee6", text="#2b211c", border="#dac8b9")},
-    "cosmique": {"dark": dict(caption="#070711", text="#f8f7ff", border="#34265e"),
+    "cosmique": {"dark": dict(caption="#11112a", text="#f8f7ff", border="#3e3170"),
                  "light": dict(caption="#fbf9ff", text="#1d1b2a", border="#ded7f0")},
     "arcade": {"dark": dict(caption="#07081a", text="#f7f4e8", border="#2c3478"),
                "light": dict(caption="#f5f6fb", text="#0b0f3a", border="#c9cde6")},

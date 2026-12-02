@@ -294,7 +294,7 @@ function renderSidebar() {
         h('button', { class: 'brand__ver', type: 'button', title: T('hist.open'), onclick: openHistory }, 'v' + S.version + ' · yt-dlp'),
         S.ui.updSlot = h('div', { class: 'upd-slot' }))),
     nav,
-    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, themeSeg, palRow, h('div', { class: 'select select--sm' }, langSel))));
+    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, palRow, themeSeg, h('div', { class: 'select select--sm' }, langSel))));
   updateBins();
   updateBadges();
   updateUpdChip();

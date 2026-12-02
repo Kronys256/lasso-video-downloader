@@ -186,13 +186,13 @@
   --knob-on: #ffffff;
 }
 :root[data-palette="cosmique"][data-theme="dark"] {
-  --bg: #070711;
-  --side: #0b0b18;
-  --panel: #111126;
-  --panel-2: #17172f;
-  --panel-3: #1e1540;
-  --line: #241c42;
-  --line-2: #34265e;
+  --bg: #11112a;
+  --side: #141430;
+  --panel: #1a1a38;
+  --panel-2: #212142;
+  --panel-3: #2a2250;
+  --line: #2c2552;
+  --line-2: #3e3170;
   --text: #f8f7ff;
   --text-2: #d6ccff;
   --text-3: #a594dc;
@@ -205,7 +205,7 @@
   --ok: #39ff88;
   --warn: #fff34d;
   --bad: #ff4d8d;
-  --term-bg: #05050c;
+  --term-bg: #0a0a1c;
   --term-text: #ece9ff;
   --accent-soft: rgb(192 132 252 / .14);
   --accent-line: rgb(192 132 252 / .5);
