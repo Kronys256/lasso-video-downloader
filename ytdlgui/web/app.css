@@ -444,13 +444,34 @@
 :root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(7) svg { color: #91a7ff; }
 :root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(8) svg { color: #9c36b5; }
 :root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(8) svg { color: #da77f2; }
-:root[data-palette="arcenciel"] :is(.brand__name, .page-head h1, .queue__title) {
+:root[data-palette="arcenciel"] :is(.brand__name, .page-head h1, .queue__title, .section__title, .dialog__head h2, .empty__title, .an-tools h3, .ed-side__head h3, .news__ver h3) {
   background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
 :root[data-palette="arcenciel"] .bar__fill { background: var(--rainbow); }
 :root[data-palette="arcenciel"] .job--done .bar__fill { background: var(--ok); }
 :root[data-palette="arcenciel"] :is(.btn--primary, .btn--primary:hover) { background: var(--rainbow-soft); color: #18181b; }
 :root[data-palette="arcenciel"] .btn--primary:hover { filter: saturate(1.25); }
+/* Un cran de plus : logo et dessin de la file vide, contours arc-en-ciel sur la zone de
+   liens, le préréglage choisi et la tâche en cours, progression qui défile, interrupteurs,
+   cases cochées et repère de la page active. */
+:root[data-palette="arcenciel"] {
+  --rainbow-loop: linear-gradient(90deg, #ff6b6b, #ffa94d, #fcc419, #51cf66, #339af0, #845ef7, #ff6b6b);
+  --rainbow-v: linear-gradient(180deg, #ff6b6b, #ffa94d, #fcc419, #51cf66, #339af0, #845ef7);
+}
+:root[data-palette="arcenciel"] .brand__mark g { stroke: url(#rb-logo); }
+:root[data-palette="arcenciel"] .brand__mark path:last-child { fill: url(#rb-logo); }
+:root[data-palette="arcenciel"] .empty__art :is(ellipse, circle, path) { stroke: url(#rb-empty); stroke-opacity: 1; }
+:root[data-palette="arcenciel"] .empty__art path:last-child { fill: url(#rb-empty); fill-opacity: .25; }
+:root[data-palette="arcenciel"] :is(.composer, .job--running, .preset[aria-pressed="true"]) {
+  border-color: transparent;
+  background: linear-gradient(var(--panel), var(--panel)) padding-box, var(--rainbow-loop) border-box;
+}
+:root[data-palette="arcenciel"] .preset[aria-pressed="true"] { background: linear-gradient(var(--panel-2), var(--panel-2)) padding-box, var(--rainbow-loop) border-box; color: var(--text); }
+:root[data-palette="arcenciel"] .job--running .bar__fill { background: var(--rainbow-loop); background-size: 200% 100%; animation: rainbow-run 2.4s linear infinite; }
+@keyframes rainbow-run { to { background-position: -200% 0; } }
+:root[data-palette="arcenciel"] .switch input:checked + .switch__track { background: var(--rainbow); }
+:root[data-palette="arcenciel"] .check:checked { background: var(--rainbow); border-color: transparent; }
+:root[data-palette="arcenciel"] .nav__item[aria-current="page"]::before { background: var(--rainbow-v); }
 
 /* ------------------------------------------------------------------ base */
 *, *::before, *::after { box-sizing: border-box; }
