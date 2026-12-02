@@ -481,8 +481,9 @@ class Api:
 
     # ---------------------------------------------------------- réglages
     def _style_titlebar(self):
-        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]),
-                              self._settings["ui_palette"])
+        palette = self._settings["ui_palette"]
+        system.style_titlebar(self._hwnd, system.resolve_theme(self._settings["ui_theme"]), palette)
+        system.set_window_icon(self._hwnd, resource_path("assets", "palettes", palette + ".ico"))
 
     def set_setting(self, name, value):
         if name not in self._defaults or name in ("ui_lang",):

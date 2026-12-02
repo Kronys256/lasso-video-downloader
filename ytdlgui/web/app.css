@@ -490,6 +490,9 @@ body {
    elle laisse voir le fond de la fenêtre, déjà à la couleur de la palette choisie (cf.
    run() dans app.py), au lieu d'un éclair aux couleurs de Clay. */
 html:not([data-palette]) body { background: transparent; }
+/* En mode sombre, le navigateur peindrait sinon lui-même un fond gris (#121212) sous une
+   page sans fond : sans palette, pas de mode, pour laisser voir le fond de la fenêtre. */
+:root:not([data-palette]) { color-scheme: normal; }
 input, textarea, select, button { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
