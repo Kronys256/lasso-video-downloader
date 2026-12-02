@@ -9,6 +9,19 @@
 <body>
   <div id="app" class="app" aria-busy="true"></div>
   <div id="overlay-root"></div>
+  <!-- Dégradés du thème Arc-en-ciel pour le logo et le dessin de la file vide (cf. app.css) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="rb-logo" gradientUnits="userSpaceOnUse" x1="2" y1="6" x2="30" y2="26">
+        <stop offset="0" stop-color="#ff6b6b"/><stop offset=".2" stop-color="#ffa94d"/><stop offset=".4" stop-color="#fcc419"/>
+        <stop offset=".6" stop-color="#51cf66"/><stop offset=".8" stop-color="#339af0"/><stop offset="1" stop-color="#845ef7"/>
+      </linearGradient>
+      <linearGradient id="rb-empty" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="122" y2="74">
+        <stop offset="0" stop-color="#ff6b6b"/><stop offset=".2" stop-color="#ffa94d"/><stop offset=".4" stop-color="#fcc419"/>
+        <stop offset=".6" stop-color="#51cf66"/><stop offset=".8" stop-color="#339af0"/><stop offset="1" stop-color="#845ef7"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <script src="app.js"></script>
 </body>
 </html>

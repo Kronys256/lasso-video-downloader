@@ -54,7 +54,7 @@ Réglages dans Avancé > Application : vérification au démarrage (désactivabl
 ## Langue et thème
 
 En bas du menu latéral :
-- **Thème** : l'interface suit le design system Clay (crème chaude et terracotta, pointillés pour ce qui n'a pas encore commencé) en clair, avec une variante sombre chaude. "Auto" (icône d'écran) suit le thème du système : celui de Windows (barre de titre comprise, aux couleurs de l'interface sous Windows 11), ou sous Linux le réglage clair/sombre de GNOME et des bureaux compatibles.
+- **Thème** : clair, sombre ou "Auto". Six palettes de couleurs, au choix par les pastilles de la barre latérale : Clay (crème et terracotta, par défaut), Cosmique (violet), Arcade (bleu nuit et jaune), Salle de contrôle (bleu), Sauge (vert) et Arc-en-ciel. "Auto" (icône d'écran) suit le thème du système : celui de Windows (barre de titre comprise, aux couleurs de l'interface sous Windows 11), ou sous Linux le réglage clair/sombre de GNOME et des bureaux compatibles.
 - **Langue** : 9 langues disponibles (français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais, russe), appliquées sans redémarrer. "Auto" suit la langue du système (langue de Windows, ou variables `LANGUAGE` / `LANG` sous Linux).
 
 ## Utilisation rapide
@@ -136,4 +136,4 @@ Au premier lancement, l'application télécharge pour son propre fonctionnement 
 - [ffmpeg](https://github.com/BtbN/FFmpeg-Builds) (build GPL de BtbN)
 - [Deno](https://github.com/denoland/deno) (licence MIT), facultatif, à la demande
 
-L'interface utilise [pywebview](https://github.com/r0x0r/pywebview) (licence BSD), les polices [Inter](https://rsms.me/inter/) et [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (licence SIL Open Font, embarquées dans `ytdlgui/web/fonts/`) des tracés d'icônes [Lucide](https://lucide.dev) (licence ISC) et [hls.js](https://github.com/video-dev/hls.js) (licence Apache 2.0, embarqué dans `ytdlgui/web/vendor/`) pour l'aperçu de l'éditeur de passages. Son style suit le design system Clay d'Open Design.
+L'interface utilise [pywebview](https://github.com/r0x0r/pywebview) (licence BSD), les polices [Young Serif](https://fonts.google.com/specimen/Young+Serif) et [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (licence SIL Open Font, embarquées dans `ytdlgui/web/fonts/`) des tracés d'icônes [Lucide](https://lucide.dev) (licence ISC) et [hls.js](https://github.com/video-dev/hls.js) (licence Apache 2.0, embarqué dans `ytdlgui/web/vendor/`) pour l'aperçu de l'éditeur de passages. Ses couleurs viennent de design systems d'Open Design : Clay, Cosmic et Lingo, Pacman et Miro, Mission Control, Radix Themes.

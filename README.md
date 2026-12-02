@@ -54,7 +54,7 @@ Settings in Advanced > Application: startup check (can be turned off) and a "Che
 ## Language and theme
 
 At the bottom of the side menu:
-- **Theme**: the interface follows the Clay design system (warm cream and terracotta, dashed outlines for what has not started yet) in light mode, with a warm dark variant. "Auto" (screen icon) follows the system theme: the Windows theme (title bar included, in the interface's colors on Windows 11), or on Linux the light/dark setting of GNOME and compatible desktops.
+- **Theme**: light, dark or "Auto". Six colour palettes, picked with the swatches in the sidebar: Clay (cream and terracotta, the default), Cosmic (violet), Arcade (midnight blue and yellow), Control room (blue), Sage (green) and Rainbow. "Auto" (screen icon) follows the system theme: the Windows theme (title bar included, in the interface's colors on Windows 11), or on Linux the light/dark setting of GNOME and compatible desktops.
 - **Language**: 9 languages available (French, English, Spanish, German, Italian, Portuguese, Dutch, Polish, Russian), applied without restarting. "Auto" follows the system language (Windows UI language, or the `LANGUAGE` / `LANG` variables on Linux).
 
 ## Quick start
@@ -136,4 +136,4 @@ On first launch, the app downloads for its own operation:
 - [ffmpeg](https://github.com/BtbN/FFmpeg-Builds) (GPL build by BtbN)
 - [Deno](https://github.com/denoland/deno) (MIT license), optional, on demand
 
-The interface uses [pywebview](https://github.com/r0x0r/pywebview) (BSD license), the [Inter](https://rsms.me/inter/) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts (SIL Open Font License, bundled in `ytdlgui/web/fonts/`) [Lucide](https://lucide.dev) icon paths (ISC license) and [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0 license, bundled in `ytdlgui/web/vendor/`) for the clip editor preview. Its style follows the Open Design Clay design system.
+The interface uses [pywebview](https://github.com/r0x0r/pywebview) (BSD license), the [Young Serif](https://fonts.google.com/specimen/Young+Serif) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) fonts (SIL Open Font License, bundled in `ytdlgui/web/fonts/`) [Lucide](https://lucide.dev) icon paths (ISC license) and [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0 license, bundled in `ytdlgui/web/vendor/`) for the clip editor preview. Its colours come from Open Design systems: Clay, Cosmic and Lingo, Pacman and Miro, Mission Control, Radix Themes.

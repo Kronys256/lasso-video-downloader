@@ -193,7 +193,11 @@ function resolvedTheme() {
 }
 function applyTheme() {
   document.documentElement.dataset.theme = resolvedTheme();
+  document.documentElement.dataset.palette = S.settings.ui_palette || 'clay';
 }
+// Palettes (réglage ui_palette, couleurs dans app.css) et la teinte de leur pastille
+const PALETTES = [['clay', '#c9764f'], ['cosmique', '#c084fc'], ['arcade', '#ffcc00'], ['controle', '#60a5fa'], ['sauge', '#4f9e6c'],
+  ['arcenciel', 'conic-gradient(#ff6b6b, #ffa94d, #ffd43b, #69db7c, #4dabf7, #9775fa, #ff6b6b)']];
 
 // ------------------------------------------------------------------ réglages
 const sendTimers = {};
@@ -267,6 +271,18 @@ function renderSidebar() {
       } }, icon(ic));
     themeSeg.append(b);
   }
+  const palRow = h('div', { class: 'palettes', role: 'radiogroup', 'aria-label': L('top.palette') });
+  for (const [code, color] of PALETTES) {
+    const b = h('button', { type: 'button', role: 'radio', class: 'palette', style: '--swatch:' + color,
+      title: L('top.palette') + ' : ' + T('pal.' + code), 'aria-label': T('pal.' + code),
+      'aria-checked': String((S.settings.ui_palette || 'clay') === code),
+      onclick: () => {
+        setSetting('ui_palette', code);
+        applyTheme();
+        for (const x of palRow.children) x.setAttribute('aria-checked', String(x === b));
+      } });
+    palRow.append(b);
+  }
   const langSel = h('select', { 'aria-label': L('top.language'), title: L('top.language'), onchange: e => changeLang(e.target.value) },
     h('option', { value: 'auto' }, T('lang.auto')),
     S.langs.map(([code, name]) => h('option', { value: code }, name)));
@@ -279,7 +295,7 @@ function renderSidebar() {
         h('button', { class: 'brand__ver', type: 'button', title: T('hist.open'), onclick: openHistory }, 'v' + S.version + ' · yt-dlp'),
         S.ui.updSlot = h('div', { class: 'upd-slot' }))),
     nav,
-    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, themeSeg, h('div', { class: 'select select--sm' }, langSel))));
+    h('div', { class: 'sidebar__foot' }, bins, h('div', { class: 'prefs' }, palRow, themeSeg, h('div', { class: 'select select--sm' }, langSel))));
   updateBins();
   updateBadges();
   updateUpdChip();
@@ -1181,7 +1197,7 @@ function renderField(f) {
       S.ui.cmd = pre;
       paintCommand();
       return h('div', { class: 'term' },
-        h('div', { class: 'term__bar' }, h('i'), h('i'), h('i'),
+        h('div', { class: 'term__bar' },
           h('button', { class: 'btn btn--sm', type: 'button', onclick: copyCommand }, icon('copy'), T('adv.copy'))),
         pre);
     }
@@ -1313,7 +1329,7 @@ function modal({ title, ic, kind, body, foot, wide, size, closable = true, onClo
     h('h2', null, title),
     headExtra || null,
     closable ? iconBtn('x', T('an.close'), request) : null);
-  const cls = 'dialog' + (wide ? ' dialog--wide' : '') + (size ? ' dialog--' + size : '');
+  const cls = 'dialog' + (wide ? ' dialog--wide' : '') + (size ? ' dialog--' + size : '') + (kind ? ' dialog--' + kind : '');
   const dlg = h('div', { class: cls, role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
     head, h('div', { class: 'dialog__body' + (wide ? ' an-body' : '') }, body),
     foot ? h('div', { class: 'dialog__foot' }, foot) : null);
@@ -2426,7 +2442,7 @@ function updateUpdChip() {
   const slot = S.ui.updSlot, u = S.update;
   if (!slot) return;
   slot.replaceChildren(u ? h('button', { class: 'upd-chip', type: 'button', onclick: () => openUpdate(u) },
-    icon('sparkles'), T(u.state === 'ready' ? 'upd.badge.ready' : 'upd.badge', { v: u.version })) : '');
+    icon('download'), T(u.state === 'ready' ? 'upd.badge.ready' : 'upd.badge', { v: u.version })) : '');
 }
 
 // Raccourcis vers Lasso (menu Démarrer et recherche Windows, ou menu des applications ;

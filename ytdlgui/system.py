@@ -8,10 +8,27 @@ IS_WINDOWS = os.name == "nt"
 
 # Couleurs de la barre de titre Windows, identiques au fond de fenêtre (--bg dans
 # web/app.css) : la barre se fond dans l'interface au lieu de rester grise/blanche.
+# Barre de titre de chaque palette (réglage ui_palette) : le fond, le texte et la bordure
+# de l'interface (--bg, --text, --line-2 dans web/app.css).
 TITLEBAR = {
-    "dark": dict(caption="#1c1612", text="#f4e9df", border="#382c24"),
-    "light": dict(caption="#f7eee6", text="#2b211c", border="#dac8b9"),
+    "clay": {"dark": dict(caption="#1c1612", text="#f4e9df", border="#382c24"),
+             "light": dict(caption="#f7eee6", text="#2b211c", border="#dac8b9")},
+    "cosmique": {"dark": dict(caption="#11112a", text="#f8f7ff", border="#3e3170"),
+                 "light": dict(caption="#fbf9ff", text="#1d1b2a", border="#ded7f0")},
+    "arcade": {"dark": dict(caption="#07081a", text="#f7f4e8", border="#2c3478"),
+               "light": dict(caption="#f5f6fb", text="#0b0f3a", border="#c9cde6")},
+    "controle": {"dark": dict(caption="#090b12", text="#f8fafc", border="#2a3447"),
+                 "light": dict(caption="#f2f5f9", text="#0f172a", border="#c7d1de")},
+    "sauge": {"dark": dict(caption="#121714", text="#e9efe7", border="#3c4a40"),
+              "light": dict(caption="#fafbf9", text="#26332b", border="#c6d1c1")},
+    "arcenciel": {"dark": dict(caption="#141416", text="#f4f4f5", border="#45454d"),
+                  "light": dict(caption="#fafafa", text="#18181b", border="#d2d2db")},
 }
+PALETTES = list(TITLEBAR)
+
+
+def titlebar_colors(theme_name, palette):
+    return TITLEBAR.get(palette, TITLEBAR["clay"])["dark" if theme_name == "dark" else "light"]
 
 
 def system_prefers_dark():
@@ -83,7 +100,7 @@ def _colorref(hex_color):
     return r | (g << 8) | (b << 16)
 
 
-def style_titlebar(hwnd, theme_name):
+def style_titlebar(hwnd, theme_name, palette="clay"):
     """Barre de titre sombre (Windows 10 1809+) et, sous Windows 11, couleurs de la
     légende et de la bordure assorties au fond de l'interface. Sans effet ailleurs."""
     if not IS_WINDOWS or not hwnd:
@@ -99,7 +116,7 @@ def style_titlebar(hwnd, theme_name):
         for attr in (20, 19):  # DWMWA_USE_IMMERSIVE_DARK_MODE selon la version
             if set_attr(attr, 1 if dark else 0) == 0:
                 break
-        colors = TITLEBAR["dark" if dark else "light"]
+        colors = titlebar_colors(theme_name, palette)
         set_attr(35, _colorref(colors["caption"]))   # DWMWA_CAPTION_COLOR (Windows 11)
         set_attr(36, _colorref(colors["text"]))      # DWMWA_TEXT_COLOR
         set_attr(34, _colorref(colors["border"]))    # DWMWA_BORDER_COLOR
