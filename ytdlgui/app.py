@@ -255,7 +255,11 @@ class Api:
         try:
             self._window.show()
         except Exception:
-            pass   # fenêtre déjà fermée
+            return   # fenêtre déjà fermée
+        # pywebview affiche puis masque aussitôt une fenêtre créée cachée : l'événement
+        # « shown » arrive alors qu'elle est invisible et _on_shown ne la trouve pas. Elle
+        # est visible maintenant : barre de titre et icône aux couleurs de la palette.
+        self._on_shown()
 
     def _on_shown(self, *_args):
         self._hwnd = system.find_main_hwnd()
