@@ -2902,6 +2902,21 @@ async function boot() {
   applyTheme();
   renderApp();
   $('#app').removeAttribute('aria-busy');
+  // Focus d'entrée dans la zone de liens, prête pour Ctrl+V. Sans lui, la fenêtre qui passe au
+  // premier plan donne le focus clavier au premier bouton de la page (le numéro de version),
+  // entouré de son anneau de focus.
+  const links = $('.composer__input');
+  if (links) links.focus({ preventScroll: true });
+  // La fenêtre, en s'affichant, replace elle-même le focus sur ce premier bouton : tant que
+  // l'utilisateur n'a ni tapé ni cliqué, il est renvoyé vers la zone de liens.
+  let userActed = false;
+  for (const type of ['keydown', 'pointerdown']) document.addEventListener(type, () => { userActed = true; }, { capture: true, once: true });
+  document.addEventListener('focusin', e => {
+    if (!userActed && e.target.matches('.brand__ver')) {
+      const box = $('.composer__input');
+      if (box) box.focus({ preventScroll: true }); else e.target.blur();
+    }
+  });
   // L'interface est construite dans sa palette : la fenêtre, cachée jusque-là, peut s'afficher.
   // Pas de requestAnimationFrame ici : il ne se déclenche pas tant que la fenêtre est cachée.
   setTimeout(() => call('page_ready'), 30);
