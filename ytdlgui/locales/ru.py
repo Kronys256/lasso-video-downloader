@@ -11,6 +11,7 @@ S = {
     "pal.arcade": "Аркада",
     "pal.controle": "Центр управления",
     "pal.sauge": "Шалфей",
+    "pal.arcenciel": "Радуга",
     "theme.auto": "Авто (система)",
     "theme.light": "Светлая",
     "theme.dark": "Тёмная",

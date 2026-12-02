@@ -368,6 +368,90 @@
   --knob-on: #0f1a13;
 }
 
+:root[data-palette="arcenciel"][data-theme="light"] {
+  --bg: #fafafa;
+  --side: #f3f3f5;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --panel-3: #efeff3;
+  --line: #e7e7ec;
+  --line-2: #d2d2db;
+  --text: #18181b;
+  --text-2: #3f3f46;
+  --text-3: #61616a;
+  --accent: #4f46e5;
+  --accent-2: #e0a100;
+  --accent-ink: #4338ca;
+  --accent-fill: #4f46e5;
+  --accent-fill-hover: #4338ca;
+  --on-accent: #ffffff;
+  --ok: #2b8a3e;
+  --warn: #b35c00;
+  --bad: #c92a2a;
+  --term-bg: #18181b;
+  --term-text: #f4f4f5;
+  --accent-soft: rgb(79 70 229 / .14);
+  --accent-line: rgb(79 70 229 / .5);
+  --knob-on: #ffffff;
+}
+:root[data-palette="arcenciel"][data-theme="dark"] {
+  --bg: #141416;
+  --side: #18181b;
+  --panel: #1d1d21;
+  --panel-2: #25252a;
+  --panel-3: #2e2e34;
+  --line: #2e2e34;
+  --line-2: #45454d;
+  --text: #f4f4f5;
+  --text-2: #d4d4d8;
+  --text-3: #a1a1aa;
+  --accent: #a5b4fc;
+  --accent-2: #ffd43b;
+  --accent-ink: #b4c0fd;
+  --accent-fill: #a5b4fc;
+  --accent-fill-hover: #bcc7fd;
+  --on-accent: #141416;
+  --ok: #69db7c;
+  --warn: #ffa94d;
+  --bad: #ff8787;
+  --term-bg: #0d0d0f;
+  --term-text: #f4f4f5;
+  --accent-soft: rgb(165 180 252 / .14);
+  --accent-line: rgb(165 180 252 / .5);
+  --knob-on: #141416;
+}
+/* Arc-en-ciel : une teinte par icône du menu, le nom et les titres en dégradé, la
+   progression et le bouton principal aux couleurs du spectre. Le bouton prend des teintes
+   claires pour que son texte sombre reste lisible d'un bout à l'autre. */
+:root[data-palette="arcenciel"] {
+  --rainbow: linear-gradient(90deg, #e03131, #e8590c, #c88a00, #2f9e44, #1c7ed6, #4c6ef5, #9c36b5);
+  --rainbow-soft: linear-gradient(90deg, #ffa8a8, #ffc078, #ffe066, #8ce99a, #74c0fc, #b197fc);
+}
+:root[data-palette="arcenciel"][data-theme="dark"] { --rainbow: linear-gradient(90deg, #ff8787, #ffa94d, #ffd43b, #69db7c, #74c0fc, #91a7ff, #da77f2); }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(1) svg { color: #e03131; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(1) svg { color: #ff8787; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(2) svg { color: #e8590c; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(2) svg { color: #ffa94d; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(3) svg { color: #c88a00; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(3) svg { color: #ffd43b; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(4) svg { color: #2f9e44; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(4) svg { color: #69db7c; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(5) svg { color: #0c8599; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(5) svg { color: #66d9e8; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(6) svg { color: #1c7ed6; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(6) svg { color: #74c0fc; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(7) svg { color: #4c6ef5; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(7) svg { color: #91a7ff; }
+:root[data-palette="arcenciel"][data-theme="light"] .nav__item:nth-of-type(8) svg { color: #9c36b5; }
+:root[data-palette="arcenciel"][data-theme="dark"] .nav__item:nth-of-type(8) svg { color: #da77f2; }
+:root[data-palette="arcenciel"] :is(.brand__name, .page-head h1, .queue__title) {
+  background: var(--rainbow); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-palette="arcenciel"] .bar__fill { background: var(--rainbow); }
+:root[data-palette="arcenciel"] .job--done .bar__fill { background: var(--ok); }
+:root[data-palette="arcenciel"] :is(.btn--primary, .btn--primary:hover) { background: var(--rainbow-soft); color: #18181b; }
+:root[data-palette="arcenciel"] .btn--primary:hover { filter: saturate(1.25); }
+
 /* ------------------------------------------------------------------ base */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; }

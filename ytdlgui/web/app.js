@@ -196,7 +196,8 @@ function applyTheme() {
   document.documentElement.dataset.palette = S.settings.ui_palette || 'clay';
 }
 // Palettes (réglage ui_palette, couleurs dans app.css) et la teinte de leur pastille
-const PALETTES = [['clay', '#c9764f'], ['cosmique', '#c084fc'], ['arcade', '#ffcc00'], ['controle', '#60a5fa'], ['sauge', '#4f9e6c']];
+const PALETTES = [['clay', '#c9764f'], ['cosmique', '#c084fc'], ['arcade', '#ffcc00'], ['controle', '#60a5fa'], ['sauge', '#4f9e6c'],
+  ['arcenciel', 'conic-gradient(#ff6b6b, #ffa94d, #ffd43b, #69db7c, #4dabf7, #9775fa, #ff6b6b)']];
 
 // ------------------------------------------------------------------ réglages
 const sendTimers = {};

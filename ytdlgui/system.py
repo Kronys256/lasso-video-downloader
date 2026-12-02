@@ -21,6 +21,8 @@ TITLEBAR = {
                  "light": dict(caption="#f2f5f9", text="#0f172a", border="#c7d1de")},
     "sauge": {"dark": dict(caption="#121714", text="#e9efe7", border="#3c4a40"),
               "light": dict(caption="#fafbf9", text="#26332b", border="#c6d1c1")},
+    "arcenciel": {"dark": dict(caption="#141416", text="#f4f4f5", border="#45454d"),
+                  "light": dict(caption="#fafafa", text="#18181b", border="#d2d2db")},
 }
 PALETTES = list(TITLEBAR)
 

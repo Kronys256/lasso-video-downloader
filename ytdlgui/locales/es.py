@@ -11,6 +11,7 @@ S = {
     "pal.arcade": "Arcade",
     "pal.controle": "Sala de control",
     "pal.sauge": "Salvia",
+    "pal.arcenciel": "Arcoíris",
     "theme.auto": "Auto (sistema)",
     "theme.light": "Claro",
     "theme.dark": "Oscuro",
