@@ -157,6 +157,19 @@ jobs:
     if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     steps:
+      # Extension de navigateur, au numéro de l'application, qui télécharge celle de sa propre
+      # version (ytdlgui/updater.py). La même archive sert au Chrome Web Store.
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Package the browser extension
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p dist
+          jq --arg v "$VERSION" '.version = $v' extension/manifest.json > manifest.tmp
+          mv manifest.tmp extension/manifest.json
+          (cd extension && zip -r ../dist/Lasso-extension.zip .)
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -168,7 +181,7 @@ jobs:
       - name: Checksums
         run: |
           cd dist
-          sha256sum Lasso-windows.zip Lasso-linux.tar.gz > SHA256SUMS.txt
+          sha256sum Lasso-windows.zip Lasso-linux.tar.gz Lasso-extension.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       # Si le tag n'existe pas encore (lancement manuel), il est créé ici sur le
@@ -183,6 +196,7 @@ jobs:
           files: |
             dist/Lasso-windows.zip
             dist/Lasso-linux.tar.gz
+            dist/Lasso-extension.zip
             dist/SHA256SUMS.txt
           fail_on_unmatched_files: true
           generate_release_notes: true

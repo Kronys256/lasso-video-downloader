@@ -60,6 +60,7 @@ class Job:
         self.part_index = 0
         self.part_total = len(clip["sections"]) if clip else 0
         self.work_dir = None
+        self.cookies = None        # cookies.txt (texte) envoyé par l'extension de navigateur
         self.cleanup = cleanup     # cleanup(job), appelée une fois la tâche finie
         self.title = url
         self.status = ST_PENDING
@@ -93,8 +94,9 @@ class Engine:
     def _post(self, *event):
         self.ui_queue.put(event)
 
-    def add_job(self, url, cmd, dest_dir, clip=None, prepare=None, finish=None, cleanup=None):
+    def add_job(self, url, cmd, dest_dir, clip=None, prepare=None, finish=None, cleanup=None, cookies=None):
         job = Job(url, cmd, dest_dir, clip, prepare, finish, cleanup)
+        job.cookies = cookies
         with self.lock:
             self.jobs[job.id] = job
             self.order.append(job.id)

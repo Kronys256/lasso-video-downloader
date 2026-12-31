@@ -1,0 +1,24 @@
+/* Couleurs de la palette « clay » de Lasso (ytdlgui/web/app.css) */
+:root { --bg: #f7eee6; --text: #2b211c; --text-2: #65544a; --line: #dac8b9; --field: #fffaf5; --accent: #a4532f; --on-accent: #ffffff; --ok: #2f6b44; --bad: #a3322c; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1c1612; --text: #f4e9df; --text-2: #c2b0a3; --line: #4a3b31; --field: #261e19; --accent: #d08058; --on-accent: #1c1612; --ok: #8fc9a3; --bad: #f0958d; }
+}
+* { box-sizing: border-box; }
+body { width: 300px; margin: 0; padding: 14px 16px 16px; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+h1 { margin: 0; font-size: 16px; font-weight: 600; }
+main { display: grid; gap: 12px; }
+p { margin: 0; }
+.muted { color: var(--text-2); font-size: 13px; }
+.page { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.code { padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font: 600 24px/1.2 Consolas, monospace; letter-spacing: 6px; text-align: center; }
+.actions { display: grid; gap: 8px; }
+button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+button:hover { filter: brightness(1.08); }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--accent); }

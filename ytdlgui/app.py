@@ -13,11 +13,14 @@ import re
 import subprocess
 import threading
 import time
+import urllib.error
 import webbrowser
 
 import webview
 
 from . import __version__
+from . import bridge
+from . import browsers
 from . import clips
 from . import command as cmdmod
 from . import engine as eng
@@ -124,6 +127,7 @@ def default_settings(base_dir):
         "proxy": "",
         "cookies_browser": "",
         "cookies_file": "",
+        "extension_on": False,    # recevoir les liens de l'extension de navigateur (bridge.py)
         "username": "",
         "password": "",
         "force_ipv4": False,
@@ -218,6 +222,7 @@ class Api:
         self._events = []
         self._log = collections.deque(maxlen=LOG_KEEP)
         self._hints = {}   # erreurs reconnues (ytdlgui/hints.py) par tâche en cours
+        self._locked = set()   # tâches en échec parce que le navigateur verrouille ses cookies
         journal.write(["=== Lasso %s ===" % __version__])
         self._busy_binary = False
         self._force_close = False
@@ -228,6 +233,11 @@ class Api:
         self._proxy = StreamProxy(network=self._network)
         self._previews = preview.Previews(self._proxy, self._push, self._paths, self._cfg)
         threading.Thread(target=clips.purge_stale_dirs, daemon=True).start()
+        clips.purge_cookie_dirs(before=time.time())
+        self._bridge = bridge.Bridge(stored.get("_extensions"), self._on_ext_pair, self._on_ext_download,
+                                     self._save)
+        if self._settings["extension_on"]:
+            self._bridge.start()
         self._update = None          # release proposée (dict de updater.latest_release)
         self._update_root = None     # nouvelle version extraite, prête à remplacer l'app
         self._update_busy = False
@@ -280,6 +290,8 @@ class Api:
         self._engine.cancel_all()
         self._previews.close_all()
         self._proxy.stop()
+        self._bridge.stop()
+        clips.purge_cookie_dirs()
 
     def quit(self):
         self._force_close = True
@@ -304,6 +316,7 @@ class Api:
         if self._updated_to:
             data["_updated_to"] = self._updated_to
         data["_last_version"] = self._last_version
+        data["_extensions"] = self._bridge.clients()
         if self._news_from:
             data["_news_from"] = self._news_from
         save_settings(self._dir, data)
@@ -324,6 +337,10 @@ class Api:
             updated = __version__ if self._updated_to == __version__ else ""
             self._updated_to = ""
             self._save()
+            if updated and updater.extension_version() not in ("", __version__):
+                # Extension installée à la main : elle suit la version de l'application (le
+                # navigateur prend les nouveaux fichiers à son prochain démarrage).
+                threading.Thread(target=self.ext_download, daemon=True).start()
         if self._last_version != __version__:
             if self._last_version and updater.is_newer(__version__, self._last_version):
                 self._news_from = self._last_version
@@ -347,6 +364,8 @@ class Api:
             "system_dark": system.system_prefers_dark(),
             "binaries": self._binaries(ytdlp, ffmpeg),
             "shortcuts": shortcuts.status(),
+            "extensions": len(self._bridge.clients()),
+            "extension": self._extension(),
             "preview": self._preview(ytdlp, ffmpeg),
             "jobs": self._jobs(),
             "running": self._engine.running,
@@ -511,6 +530,11 @@ class Api:
             self._style_titlebar()
         if name != "password":
             self._save()
+        if name == "extension_on":
+            if not value:
+                self._bridge.stop()
+            elif not self._bridge.start():
+                self._push({"type": "ext_failed"})
         if name in ("ytdlp_path", "ffmpeg_path"):
             self._refresh_binaries()
         return {"preview": self.get_preview()}
@@ -669,13 +693,106 @@ class Api:
             job.cleanup = self._cleanup_clip
             job.finish = self._finish_clip if clip["merge"] else None
         elif self._engine.remove(job.id):
-            self._add_clip_job(job.url, clip, job.dest_dir)
+            self._add_clip_job(job.url, clip, job.dest_dir, job.cookies)
         return self._queue_state()
 
-    def _add_clip_job(self, url, clip, dest):
+    def _add_clip_job(self, url, clip, dest, cookies=None):
         return self._engine.add_job(
             url, None, dest, clip=clip, prepare=self._prepare_clip,
-            finish=self._finish_clip if clip["merge"] else None, cleanup=self._cleanup_clip)
+            finish=self._finish_clip if clip["merge"] else None, cleanup=self._cleanup_clip, cookies=cookies)
+
+    # ---------------------------------------------------------- extension de navigateur
+    def _add_cookies_job(self, url, cfg, dest, cookies):
+        """Tâche qui utilise les cookies envoyés par l'extension. Ils restent en mémoire :
+        le fichier que lit yt-dlp n'existe que le temps de la tâche."""
+        def prepare(job):
+            ytdlp, ffmpeg = self._paths()
+            if not ytdlp:
+                raise RuntimeError(T("msg.ytdlpnotfound"))
+            job.work_dir = clips.make_work_dir(clips.COOKIES_PREFIX)
+            return cmdmod.build_command(self._with_cookies(job, cfg), url, ytdlp, ffmpeg)
+        return self._engine.add_job(url, None, dest, prepare=prepare, cleanup=self._cleanup_clip, cookies=cookies)
+
+    @staticmethod
+    def _with_cookies(job, cfg):
+        """Réglages de la tâche : ses propres cookies remplacent ceux de Réseau et comptes."""
+        if not job.cookies:
+            return cfg
+        path = os.path.join(job.work_dir, "cookies.txt")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(job.cookies)
+        return dict(cfg, cookies_browser="", cookies_file=path)
+
+    def _on_ext_pair(self, client, code):
+        self._push({"type": "ext_pair", "client": client, "code": code})
+        system.flash_window(self._hwnd)
+
+    def _on_ext_download(self, url, cookies, start):
+        ytdlp, _ = self._paths()
+        if not ytdlp:
+            return {"error": "ytdlp"}
+        cfg = self._cfg()
+        dest, error = self._dest(cfg)
+        if error:
+            return {"error": "dest"}
+        for job in list(self._engine.jobs.values()):
+            if job.url != url or job.clip:
+                continue
+            if job.status not in eng.FINAL_STATES:
+                return {"ok": True, "duplicate": True}
+            if job.status == eng.ST_ERROR:
+                self._engine.remove(job.id)   # même lien, cette fois avec les cookies
+        job = self._add_cookies_job(url, cfg, dest, bridge.netscape(cookies))
+        if start:
+            self._start()
+        self._q.put(("status", job.id))
+        self._push({"type": "ext_added"})
+        return {"ok": True}
+
+    def ext_answer(self, client, accept):
+        """Réponse à la demande d'autorisation d'une extension ; renvoie leur nombre."""
+        self._bridge.answer(str(client), bool(accept))
+        return len(self._bridge.clients())
+
+    def ext_forget(self):
+        self._bridge.forget_all()
+        return 0
+
+    @staticmethod
+    def _extension():
+        """Extension présente sur le disque (chemin vide sinon) et lien vers sa fiche du Store."""
+        version = updater.extension_version()
+        return {"path": os.path.normpath(updater.extension_dir()) if version else "", "version": version,
+                "current": version == __version__ or not updater.frozen(),
+                "store": updater.EXTENSION_STORE_URL}
+
+    def ext_download(self):
+        """Récupère l'extension de la release qui correspond à cette version. Depuis les
+        sources, celle du dépôt est déjà là."""
+        if updater.frozen() or not updater.extension_version():
+            try:
+                updater.download_extension(__version__)
+            except urllib.error.HTTPError as exc:
+                return {"error": T("ext.dlnone").replace("{v}", __version__) if exc.code == 404 else str(exc)}
+            except Exception as exc:
+                return {"error": str(exc)}
+        return self._extension()
+
+    def ext_open_folder(self):
+        if updater.extension_version():
+            open_folder(updater.extension_dir())
+
+    # ---------------------------------------------------------- navigateur qui verrouille ses cookies
+    def close_browser_retry(self):
+        """Ferme le navigateur choisi pour les cookies, puis relance les tâches qu'il bloquait."""
+        with self._lock:
+            browser = self._settings["cookies_browser"]
+        state = browsers.close(browser)
+        if state != browsers.CLOSED:
+            return {"state": state}
+        ids = [jid for jid in self._engine.order if jid in self._locked]
+        self._locked.clear()
+        return dict(self.retry(ids), state=state)
 
     def _prepare_clip(self, job):
         """Juste avant le lancement : résout la vidéo, fait passer les flux YouTube par le
@@ -684,7 +801,8 @@ class Api:
         if not ytdlp:
             raise RuntimeError(T("msg.ytdlpnotfound"))
         cfg = self._cfg()
-        job.work_dir = clips.make_work_dir(clips.CLIP_PREFIX)
+        job.work_dir = clips.make_work_dir(clips.COOKIES_PREFIX if job.cookies else clips.CLIP_PREFIX)
+        cfg = self._with_cookies(job, cfg)
         try:
             info = clips.resolve(ytdlp, cfg, job.url, on_proc=lambda p: setattr(job, "proc", p))
             clips.check_clippable(info)
@@ -794,7 +912,9 @@ class Api:
                 continue
             if self._engine.remove(job.id):
                 if job.clip:   # une relance garde les passages de la tâche
-                    self._add_clip_job(job.url, job.clip, cfg.get("dest_dir", ""))
+                    self._add_clip_job(job.url, job.clip, cfg.get("dest_dir", ""), job.cookies)
+                elif job.cookies:
+                    self._add_cookies_job(job.url, cfg, cfg.get("dest_dir", ""), job.cookies)
                 else:
                     self._engine.add_job(job.url, cmdmod.build_command(cfg, job.url, ytdlp, ffmpeg),
                                          cfg.get("dest_dir", ""))
@@ -839,6 +959,8 @@ class Api:
                     found = self._hints.pop(event[1], {})
                     job = self._engine.jobs.get(event[1])
                     if event[2] not in (0, 101) and not (job and job.cancelled):
+                        if "cookies_locked" in found:
+                            self._locked.add(event[1])
                         for key, line in found.items():
                             self._push({"type": "hint", "key": key, "detail": line})
         except queue.Empty:

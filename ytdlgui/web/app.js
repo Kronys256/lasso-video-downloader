@@ -1008,6 +1008,10 @@ const PAGES = [
       { type: 'path', name: 'cookies_file', label: 'net.cookiesfile', tip: 'net.cookiesfile.tip', browse: 'file', when: s => !s.cookies_browser },
       { type: 'text', name: 'username', label: 'net.user', tip: 'net.user.tip', width: 'm' },
       { type: 'text', name: 'password', label: 'net.pass', tip: 'net.pass.tip', width: 'm', secret: true }] },
+    { title: 'ext.section', help: 'ext.help', fields: [
+      { type: 'toggle', name: 'extension_on', label: 'ext.on', tip: 'ext.on.tip' },
+      { type: 'actions', buttons: [{ ic: 'package', label: 'ext.install', fn: () => openExtension() }] },
+      { type: 'extclients' }] },
   ] },
   { id: 'advanced', title: 'tab.advanced', sections: [
     { title: 'adv.sections', fields: [
@@ -1184,6 +1188,14 @@ function renderField(f) {
           tip ? h('span', { class: 'row__tip' }, tip) : null),
         h('div', { class: 'row__ctrl' }, h('span', { class: 'switch' }, inp, h('span', { class: 'switch__track' }))));
     }
+    case 'extclients':
+      if (!S.extensions) return h('div');
+      return h('div', { class: 'row' },
+        h('div', { class: 'row__text' }, h('span', { class: 'row__label' }, T('ext.clients', { n: S.extensions }))),
+        h('div', { class: 'row__ctrl' }, h('button', { class: 'btn', type: 'button', onclick: async () => {
+          S.extensions = await call('ext_forget');
+          renderView();
+        } }, icon('trash'), T('ext.forget'))));
     case 'appversion':
       return h('div', { class: 'row' },
         h('div', { class: 'row__text' },
@@ -2505,17 +2517,19 @@ const HINT_ACTIONS = {
     if (p) { S.settings.dest_dir = p; if (S.view === 'download') renderView(); else go('download'); }
   } },
   sites: { ic: 'external', label: 'hint.act.sites', run: () => call('open_url', SITES_URL) },
+  close: { ic: 'retry', label: 'lock.close', run: () => closeBrowserRetry() },
 };
 const HINT_ACTION_OF = {
-  login: 'network', cookies_locked: 'network', geo: 'network', rate_limit: 'network', network: 'network',
+  login: 'network', cookies_locked: 'close', geo: 'network', rate_limit: 'network', network: 'network',
   format: 'format', ffmpeg: 'ffmpeg', js_runtime: 'deno', outdated: 'update', disk_full: 'dest', unsupported: 'sites',
 };
 
-const actLabel = act => T(act.label, { format: L('tab.format') });
+const cookiesBrowser = () => S.settings.cookies_browser ? browserName(S.settings.cookies_browser) : '?';
+const actLabel = act => T(act.label, { format: L('tab.format'), browser: cookiesBrowser() });
 function hintText(key) {
   const b = S.settings.cookies_browser;
   if (key === 'login') return { title: T('login.title'), msg: b ? T('login.msg.set', { browser: browserName(b) }) : T('login.msg') };
-  if (key === 'cookies_locked') return { title: T('lock.title'), msg: T('lock.msg', { browser: b ? browserName(b) : '?', none: L('cb.none') }) };
+  if (key === 'cookies_locked') return { title: T('lock.title'), msg: T('lock.msg', { browser: cookiesBrowser(), network: L('tab.network') }) };
   // Les messages citent les réglages par leur libellé, pour rester justes dans chaque langue
   return { title: T('hint.' + key + '.title'), msg: T('hint.' + key + '.msg', {
     network: L('tab.network'), format: L('tab.format'), proxy: L('net.proxy'), geo: L('net.geo'), sleep: L('net.sleep') }) };
@@ -2548,11 +2562,79 @@ function openHint(key, detail, { manual = false, onDone } = {}) {
       detail ? h('pre', { class: 'out' }, detail) : null,
       mute ? h('label', { class: 'sc-opt hint-mute', for: 'hint-mute' }, mute, h('span', null, T('hint.mute'))) : null],
     foot: [h('button', { class: 'btn' + (act ? '' : ' btn--primary'), type: 'button', onclick: () => m.close() }, T('dlg.ok')),
+      key === 'cookies_locked' ? h('button', { class: 'btn', type: 'button', onclick: () => { m.close(); openExtension(); } }, icon('package'), T('ext.use')) : null,
       act ? h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { m.close(); act.run(); } }, icon(act.ic), actLabel(act)) : null],
     onClose: () => {
       if (mute && mute.checked && !mutedHints().includes(key)) setSetting('hints_muted', [...mutedHints(), key].join(','));
       if (onDone) onDone();
     },
+  });
+}
+
+// Le navigateur garde ses cookies tant qu'il est ouvert : Lasso le ferme, puis relance les
+// tâches bloquées et les liens restés sans titre.
+async function closeBrowserRetry() {
+  const browser = cookiesBrowser();
+  toast(T('lock.closing', { browser }));
+  const r = await call('close_browser_retry');
+  if (r.state === 'closed') {
+    if (r.need === 'ytdlp') return openInstall(['ytdlp']);
+    applyJobs(r);
+    retryLinkInfo();
+  } else if (r.state === 'unsupported') go('network');
+  else alertDialog(T(r.state === 'window_open' ? 'lock.waiting' : 'lock.failed', { browser }), { title: T('lock.title'), kind: 'warn' });
+}
+
+// ------------------------------------------------------------------ extension de navigateur
+// Installation depuis le Chrome Web Store quand elle y est publiée, et toujours à la main : Lasso
+// télécharge celle de sa propre version, à charger dans le navigateur depuis son dossier.
+function openExtension() {
+  const enable = () => {   // sans quoi l'extension installée ne trouverait pas Lasso
+    if (S.settings.extension_on) return;
+    setSetting('extension_on', true);
+    if (S.view === 'network') renderView();
+  };
+  const store = S.extension.store;
+  const files = h('div', { class: 'ext__files' });
+  const paint = busy => {
+    const { path, current } = S.extension;
+    const get = h('button', { class: 'btn' + (store || (path && current) ? '' : ' btn--primary'), type: 'button', disabled: !!busy, onclick: async () => {
+      enable();
+      paint(true);
+      const r = await call('ext_download');
+      if (r.error) alertDialog(T('ext.dlfail'), { title: T('ext.section'), kind: 'bad', pre: r.error });
+      else { S.extension = r; toast(T('ext.ready'), 'ok', 5000); }
+      paint();
+    } }, icon('download'), T(busy ? 'ext.downloading' : 'ext.download'));
+    files.replaceChildren(...[
+      path ? h('pre', { class: 'out' }, path) : null,
+      h('div', { class: 'row__actions' },
+        path && current ? null : get,
+        path ? h('button', { class: 'btn', type: 'button', onclick: async () => {
+          enable();
+          await call('clipboard_set', path);
+          toast(T('ext.pathcopied'), 'ok');
+        } }, icon('copy'), T('ext.copypath')) : null,
+        path ? h('button', { class: 'btn', type: 'button', onclick: () => { enable(); call('ext_open_folder'); } }, icon('folderOpen'), T('menu.openfolder')) : null),
+    ].filter(Boolean));
+  };
+  paint();
+  const m = modal({
+    title: T('ext.section'), ic: 'package',
+    body: [
+      store ? h('div', { class: 'ext__store' }, h('p', { class: 'dialog__msg' }, T('ext.store.msg')),
+        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { enable(); call('open_url', store); } }, icon('external'), T('ext.store'))) : null,
+      store ? h('h3', { class: 'ext__manual' }, T('ext.manual')) : null,
+      h('p', { class: 'dialog__msg' }, T('ext.steps')), files],
+    foot: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, T('an.close'))],
+  });
+}
+
+function askExtension(ev) {
+  confirmDialog(T('ext.pair.msg', { code: ev.code }), { title: T('ext.pair.title'), yes: T('ext.pair.yes'), no: T('ext.pair.no') }).then(async ans => {
+    S.extensions = await call('ext_answer', ev.client, ans === 'yes');
+    if (ans === 'yes') toast(T('ext.paired'), 'ok');
+    if (S.view === 'network') renderView();
   });
 }
 
@@ -2859,6 +2941,15 @@ function onEvent(ev) {
     case 'hint':
       queueHint(ev.key, ev.detail);
       break;
+    case 'ext_pair':
+      showWhenFree(() => askExtension(ev));
+      break;
+    case 'ext_added':
+      toast(T('ext.added'), 'ok');
+      break;
+    case 'ext_failed':
+      toast(T('ext.failed'), 'bad', 6000);
+      break;
     case 'preview_progress': case 'preview_ready': case 'preview_failed': case 'preview_estimate':
       onPreviewEvent(ev);
       break;
@@ -2891,6 +2982,8 @@ async function boot() {
   S.preview = st.preview || '';
   S.frozen = !!st.frozen;
   S.shortcuts = st.shortcuts || { supported: false };
+  S.extensions = st.extensions || 0;
+  S.extension = st.extension || {};
   Object.assign(S.bin, { ytdlp: st.binaries.ytdlp, ffmpeg: st.binaries.ffmpeg, deno: st.binaries.deno, ytdlpPath: st.binaries.ytdlp_path || '', ffmpegPath: st.binaries.ffmpeg_path || '', denoPath: st.binaries.deno_path || '', checking: !!st.binaries.ytdlp });
   S.caps = probeCodecs();
   S.jobs = st.jobs || [];

@@ -1,0 +1,56 @@
+{
+  "name": {
+    "message": "Invia a Lasso"
+  },
+  "description": {
+    "message": "Invia la pagina aperta e i cookie del suo sito all'app Lasso sul tuo computer, che scarica il video."
+  },
+  "download": {
+    "message": "Scarica"
+  },
+  "queue": {
+    "message": "Aggiungi alla coda"
+  },
+  "cookies": {
+    "message": "Invia i cookie di {site}"
+  },
+  "cookiesTip": {
+    "message": "Per i video che richiedono l'accesso."
+  },
+  "connect": {
+    "message": "Connetti a Lasso"
+  },
+  "connectMsg": {
+    "message": "Autorizza una volta questo browser in Lasso per inviargli video."
+  },
+  "waiting": {
+    "message": "In Lasso, fai clic su Autorizza se vedi questo codice:"
+  },
+  "offline": {
+    "message": "Lasso non risponde. Aprilo e attiva «Ricevi i video dall'estensione» in Rete e account."
+  },
+  "retry": {
+    "message": "Riprova"
+  },
+  "back": {
+    "message": "Indietro"
+  },
+  "nopage": {
+    "message": "Apri prima la pagina di un video, poi fai clic sull'icona di Lasso."
+  },
+  "sent": {
+    "message": "Inviato a Lasso."
+  },
+  "duplicate": {
+    "message": "Questo video è già nella coda di Lasso."
+  },
+  "denied": {
+    "message": "Senza accesso a {site}, Lasso non può usarne i cookie. Puoi togliere la spunta e inviare solo il link."
+  },
+  "failed": {
+    "message": "Lasso non ha potuto accettare questo video. Riprova."
+  },
+  "noytdlp": {
+    "message": "In Lasso manca yt-dlp. Installalo da Lasso, poi riprova."
+  }
+}

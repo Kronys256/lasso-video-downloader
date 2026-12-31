@@ -1,0 +1,56 @@
+{
+  "name": {
+    "message": "Send to Lasso"
+  },
+  "description": {
+    "message": "Sends the open page and its site's cookies to the Lasso app on your computer, which downloads the video."
+  },
+  "download": {
+    "message": "Download"
+  },
+  "queue": {
+    "message": "Add to queue"
+  },
+  "cookies": {
+    "message": "Send the cookies from {site}"
+  },
+  "cookiesTip": {
+    "message": "For videos that require you to be signed in."
+  },
+  "connect": {
+    "message": "Connect to Lasso"
+  },
+  "connectMsg": {
+    "message": "Allow this browser once in Lasso to send it videos."
+  },
+  "waiting": {
+    "message": "In Lasso, click Allow if you see this code there:"
+  },
+  "offline": {
+    "message": "Lasso is not responding. Open it, then turn on “Receive videos from the extension” in Network & accounts."
+  },
+  "retry": {
+    "message": "Try again"
+  },
+  "back": {
+    "message": "Back"
+  },
+  "nopage": {
+    "message": "Open a video's page first, then click the Lasso icon."
+  },
+  "sent": {
+    "message": "Sent to Lasso."
+  },
+  "duplicate": {
+    "message": "This video is already in Lasso's queue."
+  },
+  "denied": {
+    "message": "Without access to {site}, Lasso cannot use its cookies. You can untick the box and send only the link."
+  },
+  "failed": {
+    "message": "Lasso could not accept this video. Try again."
+  },
+  "noytdlp": {
+    "message": "yt-dlp is missing in Lasso. Install it there, then try again."
+  }
+}

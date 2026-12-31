@@ -90,6 +90,16 @@ Pour ne garder qu'un passage d'une vidéo (ou plusieurs), cliquez sur les ciseau
 
 Chaque option est expliquée directement sous son nom.
 
+## Extension de navigateur
+
+Chrome, Opera, Edge, Brave et Vivaldi gardent leurs cookies sous verrou tant qu'ils sont ouverts. Quand une vidéo demande d'être connecté, Lasso propose alors de fermer le navigateur et de relancer le téléchargement. L'extension Lasso évite de le fermer : sur la page de la vidéo, un clic sur son icône envoie à Lasso le lien et, si vous le voulez, les cookies de ce site.
+
+1. Dans Lasso : *Réseau et comptes* › *Installer l'extension...* › *Télécharger l'extension*. Lasso prend celle qui correspond à sa version, aussi jointe à chaque [release](../../releases) (`Lasso-extension.zip`).
+2. Dans le navigateur, ouvrir la page des extensions (`chrome://extensions`, `opera://extensions`...), activer le mode développeur, cliquer sur *Charger l'extension non empaquetée* et choisir le dossier `extension`, à côté de l'exécutable.
+3. Au premier clic sur l'icône, autoriser le navigateur dans Lasso, après avoir vérifié que le code affiché est le même des deux côtés.
+
+Firefox n'en a pas besoin : il ne verrouille pas ses cookies.
+
 ## Désinstaller
 
 Lasso n'installe rien dans le système : ses réglages, ses outils (dossier `bin`) et son historique sont rangés dans son propre dossier. Pour le désinstaller, supprimez ce dossier.
@@ -115,12 +125,14 @@ Lasso n'envoie aucune donnée personnelle et ne contient ni statistiques ni tél
 
 Les cookies de votre navigateur ne sont lus, sur votre ordinateur, que si vous activez *Utiliser les cookies du navigateur* (page *Réseau et comptes*), et ne sont envoyés qu'au site de la vidéo téléchargée.
 
+**Extension de navigateur.** Quand vous cliquez sur *Télécharger* ou *Ajouter à la file*, et seulement à ce moment-là, l'extension envoie à l'application Lasso de votre ordinateur l'adresse de la page et, si la case est cochée, les cookies de son site. Le navigateur vous demande d'abord votre accord pour chaque site. Rien n'est envoyé à l'auteur de Lasso ni à un autre serveur. Lasso garde ces cookies en mémoire, les écrit dans un fichier temporaire le temps du téléchargement, puis efface ce fichier. L'extension ne conserve que son autorisation et l'état de la case. Lasso ne reçoit rien tant que *Recevoir les vidéos de l'extension* est désactivé.
+
 Lasso tient un journal dans `lasso.log`, à côté de l'exécutable (4 Mo environ au plus, avec `lasso.log.1`), pour comprendre une erreur après coup. Il reste sur votre ordinateur : Lasso ne l'envoie nulle part. Il contient les adresses et les titres de ce que vous téléchargez, mais ni votre mot de passe ni vos cookies : relisez-le avant de le partager. Vous pouvez le supprimer à tout moment.
 
 ## Notes
 
 - Les réglages sont mémorisés dans `settings.json`, à côté de l'exécutable (le mot de passe n'est jamais enregistré).
-- En cas d'erreur "Sign in to confirm you're not a bot" sur YouTube : section Réseau et comptes, sélectionner son navigateur dans "Utiliser les cookies du navigateur".
+- En cas d'erreur "Sign in to confirm you're not a bot" sur YouTube : section Réseau et comptes, sélectionner son navigateur dans "Utiliser les cookies du navigateur", ou envoyer la vidéo avec l'extension de navigateur.
 - Toute option yt-dlp absente de l'interface peut être passée via "Arguments supplémentaires" (section Avancé).
 
 ## Avertissement

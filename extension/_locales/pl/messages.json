@@ -1,0 +1,56 @@
+{
+  "name": {
+    "message": "Wyślij do Lasso"
+  },
+  "description": {
+    "message": "Wysyła otwartą stronę i ciasteczka jej witryny do aplikacji Lasso na Twoim komputerze, która pobiera film."
+  },
+  "download": {
+    "message": "Pobierz"
+  },
+  "queue": {
+    "message": "Dodaj do kolejki"
+  },
+  "cookies": {
+    "message": "Wyślij ciasteczka z {site}"
+  },
+  "cookiesTip": {
+    "message": "Dla filmów, które wymagają zalogowania."
+  },
+  "connect": {
+    "message": "Połącz z Lasso"
+  },
+  "connectMsg": {
+    "message": "Zezwól raz tej przeglądarce w Lasso, aby wysyłać filmy."
+  },
+  "waiting": {
+    "message": "W Lasso kliknij Zezwól, jeśli widzisz tam ten kod:"
+  },
+  "offline": {
+    "message": "Lasso nie odpowiada. Otwórz go i włącz „Odbieraj filmy z rozszerzenia” w sekcji Sieć i konta."
+  },
+  "retry": {
+    "message": "Spróbuj ponownie"
+  },
+  "back": {
+    "message": "Wstecz"
+  },
+  "nopage": {
+    "message": "Najpierw otwórz stronę filmu, a potem kliknij ikonę Lasso."
+  },
+  "sent": {
+    "message": "Wysłano do Lasso."
+  },
+  "duplicate": {
+    "message": "Ten film jest już w kolejce Lasso."
+  },
+  "denied": {
+    "message": "Bez dostępu do {site} Lasso nie może użyć ciasteczek. Możesz odznaczyć pole i wysłać sam link."
+  },
+  "failed": {
+    "message": "Lasso nie mógł przyjąć tego filmu. Spróbuj ponownie."
+  },
+  "noytdlp": {
+    "message": "W Lasso brakuje yt-dlp. Zainstaluj go w Lasso i spróbuj ponownie."
+  }
+}

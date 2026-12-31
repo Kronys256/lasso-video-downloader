@@ -162,7 +162,12 @@ def notify_done(hwnd, had_errors):
         winsound.MessageBeep(winsound.MB_ICONHAND if had_errors else winsound.MB_ICONASTERISK)
     except Exception:
         pass
-    if not hwnd:
+    flash_window(hwnd)
+
+
+def flash_window(hwnd):
+    """Fait clignoter le bouton de la barre des tâches, sauf si la fenêtre a déjà le focus."""
+    if not IS_WINDOWS or not hwnd:
         return
     try:
         from ctypes import wintypes

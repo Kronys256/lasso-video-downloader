@@ -22,6 +22,7 @@ from .streamproxy import Target
 
 CLIP_PREFIX = "ytdl-clip-"
 PREVIEW_PREFIX = "ytdl-preview-"
+COOKIES_PREFIX = "ytdl-cookies-"   # contient un cookies.txt : effacé dès que possible
 
 
 class ClipError(Exception):
@@ -156,8 +157,25 @@ def make_work_dir(prefix):
 
 
 def remove_work_dir(path):
-    if path and os.path.basename(path).startswith((CLIP_PREFIX, PREVIEW_PREFIX)):
+    if path and os.path.basename(path).startswith((CLIP_PREFIX, PREVIEW_PREFIX, COOKIES_PREFIX)):
         shutil.rmtree(path, ignore_errors=True)
+
+
+def purge_cookie_dirs(before=None):
+    """Efface les cookies.txt laissés par un arrêt brutal (dossiers créés avant `before`), ou
+    tous à la fermeture de l'application."""
+    base = tempfile.gettempdir()
+    try:
+        names = [n for n in os.listdir(base) if n.startswith(COOKIES_PREFIX)]
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(base, name)
+        try:
+            if before is None or os.path.getmtime(path) < before:
+                shutil.rmtree(path, ignore_errors=True)
+        except OSError:
+            pass
 
 
 def purge_stale_dirs(max_age=86400):
