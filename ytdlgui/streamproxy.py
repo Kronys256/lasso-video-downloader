@@ -19,11 +19,12 @@ import re
 import secrets
 import socket
 import socketserver
-import ssl
 import sys
 import threading
 import time
 import urllib.parse
+
+from . import tls
 
 CHUNK = 10 * 1024 * 1024
 TIMEOUT = 20
@@ -145,7 +146,7 @@ class Upstream:
         else:
             family = 0
         return _FamilyHTTPSConnection(host, family, port=port, timeout=TIMEOUT,
-                                      context=ssl.create_default_context())
+                                      context=tls.context())
 
     def get(self, start, end=None):
         """GET d'une plage [start, end] ; renvoie (réponse, taille totale ou None)."""

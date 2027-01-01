@@ -6,6 +6,8 @@ import subprocess
 import threading
 
 from .binaries import CREATE_NO_WINDOW, IS_WINDOWS
+from . import hints
+from .command import without_browser_cookies
 from .journal import command_line
 
 # Codes internes ; la traduction pour l'affichage se fait dans app.py (st.*)
@@ -80,6 +82,7 @@ class Engine:
     Événements postés dans ui_queue (tuples) :
       ("status", job_id), ("progress", job_id), ("title", job_id),
       ("log", job_id, ligne), ("journal", job_id, ligne), ("done", job_id, code_retour)
+      ("retry", job_id) : nouvel essai sans les cookies du navigateur
     ("journal" va seulement dans lasso.log, pas dans la page Journal.)
     """
 
@@ -145,6 +148,28 @@ class Engine:
             if job.cancelled:
                 self._finish(job, -1)
                 return
+        rc, locked = self._execute(job)
+        if locked and rc not in (0, 101) and not job.cancelled:
+            cmd = without_browser_cookies(job.cmd)
+            if cmd:
+                job.cmd = cmd
+                self._post("retry", job.id)
+                self._post("log", job.id, "Cookies du navigateur illisibles : nouvel essai sans cookies.")
+                rc, _ = self._execute(job)
+        if rc in (0, 101) and job.finish is not None and not job.cancelled:
+            job.phase = PHASE_MERGE
+            job.speed = job.eta = ""
+            self._post("status", job.id)
+            try:
+                rc = job.finish(job)
+            except Exception as exc:
+                self._post("log", job.id, str(exc))
+                rc = -1
+        self._finish(job, rc)
+
+    def _execute(self, job):
+        """Lance job.cmd et suit sa sortie : (code de retour, cookies du navigateur bloqués)."""
+        locked = False
         job.phase = PHASE_DOWNLOAD
         job.part_index = 0
         self._post("journal", job.id, command_line(job.cmd))
@@ -161,8 +186,7 @@ class Engine:
             )
         except Exception as exc:
             self._post("log", job.id, "Impossible de lancer yt-dlp : %s" % exc)
-            self._finish(job, -1)
-            return
+            return -1, False
 
         try:
             for line in job.proc.stdout:
@@ -171,21 +195,12 @@ class Engine:
                     continue
                 job.log.append(line)
                 self._post("log", job.id, line)
+                locked = locked or hints.classify(line) == hints.COOKIES_LOCKED
                 self._parse_line(job, line)
         except Exception as exc:
             self._post("log", job.id, "Erreur de lecture de la sortie de yt-dlp : %s" % exc)
 
-        rc = job.proc.wait()
-        if rc in (0, 101) and job.finish is not None and not job.cancelled:
-            job.phase = PHASE_MERGE
-            job.speed = job.eta = ""
-            self._post("status", job.id)
-            try:
-                rc = job.finish(job)
-            except Exception as exc:
-                self._post("log", job.id, str(exc))
-                rc = -1
-        self._finish(job, rc)
+        return job.proc.wait(), locked
 
     def _finish(self, job, rc):
         if job.cancelled:

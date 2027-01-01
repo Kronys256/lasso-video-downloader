@@ -93,6 +93,14 @@ def build_network_args(cfg):
     return args
 
 
+def without_browser_cookies(cmd):
+    """La même commande sans les cookies du navigateur, ou None si elle n'en utilise pas."""
+    if "--cookies-from-browser" not in cmd:
+        return None
+    i = cmd.index("--cookies-from-browser")
+    return cmd[:i] + cmd[i + 2:]
+
+
 def needs_ffmpeg(cfg, clip=None):
     """Estime si les réglages actuels nécessitent ffmpeg pour aboutir sans erreur.
 

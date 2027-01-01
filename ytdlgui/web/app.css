@@ -580,6 +580,9 @@ input, textarea { caret-color: var(--accent-ink); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-3); }
 .dot--ok { background: var(--ok); }
 .dot--bad { background: var(--bad); }
+/* Mise à jour disponible : ambre fixe (l'ambre qui pulse est une vérification en cours) */
+.dot--update { background: var(--warn); }
+.bin--update .bin__val { color: var(--warn); font-family: var(--font-ui); font-weight: 600; }
 .dot--busy { background: var(--warn); animation: pulse 1.2s var(--ease) infinite; }
 
 .prefs { display: flex; flex-direction: column; gap: var(--sp-2); }

@@ -29,6 +29,17 @@ _HINTS = [(key, re.compile(pattern, re.I)) for key, pattern in (
 )]
 
 
+# Cookies illisibles parce que le navigateur est ouvert : yt-dlp s'arrête avant même de
+# contacter le site, qui n'en a souvent pas besoin. Lasso réessaie alors sans cookies.
+COOKIES_LOCKED = "cookies_locked"
+
+
+def after_retry(key):
+    """Conseil à donner quand l'essai sans cookies échoue aussi : si le site exige une
+    connexion, c'est bien le navigateur ouvert qui bloque ; sinon, la vraie cause."""
+    return COOKIES_LOCKED if key == "login" else key
+
+
 def classify(text):
     """Clé de la première erreur reconnue dans le texte (sortie de yt-dlp), ou None.
     Seules les lignes « ERROR: » comptent : les avertissements ne font pas échouer."""

@@ -129,7 +129,7 @@ const isEditable = el => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELE
 const S = {
   strings: {}, settings: {}, presets: {}, presetKeys: [], langs: [], lang: 'fr', version: '',
   systemDark: true,
-  bin: { ytdlp: false, ffmpeg: false, deno: false, ytdlpPath: '', ffmpegPath: '', denoPath: '', version: '', checking: true },
+  bin: { ytdlp: false, ffmpeg: false, deno: false, ytdlpPath: '', ffmpegPath: '', denoPath: '', versions: {}, updates: {}, own: [], checking: true },
   caps: {},
   jobs: [], running: false, selected: new Set(), anchor: null,
   log: [], logErr: 0, logSeenErr: 0, logFilter: '',
@@ -306,17 +306,20 @@ function updateBins() {
   const box = S.ui.bins;
   if (!box) return;
   const b = S.bin;
-  const yState = b.ytdlp ? (b.checking ? 'busy' : 'ok') : 'bad';
-  const yVal = b.ytdlp ? (b.version || '…') : '—';
-  const yTitle = b.ytdlp ? ('yt-dlp ' + (b.version || '') + (b.ytdlpPath ? '\n' + b.ytdlpPath : '')) : T('msg.ytdlpneeded');
-  const fTitle = b.ffmpeg ? (T('msg.ffok') + (b.ffmpegPath ? '\n' + b.ffmpegPath : '')) : T('msg.ffmissing');
+  const row = (id, name, missing, about) => {
+    const on = b[id], version = b.versions[id], update = on && b.updates[id];
+    const state = !on ? missing : b.checking ? 'busy' : update ? 'update' : 'ok';
+    const title = !on ? about : [about, name + ' ' + (version || ''),
+      update ? T('tool.available', { v: update }) : '', b[id + 'Path']].filter(Boolean).join('\n');
+    return h('button', { class: 'bin' + (update ? ' bin--update' : ''), type: 'button', title,
+      onclick: () => (!on ? openInstall([id]) : update ? openToolUpdates() : go('advanced')) },
+      h('span', { class: 'dot dot--' + state }), h('span', { class: 'bin__name' }, name),
+      h('span', { class: 'bin__val' }, !on ? '—' : update ? T('tool.update') : b.checking ? '…' : version || 'OK'));
+  };
   box.replaceChildren(
-    h('button', { class: 'bin', type: 'button', title: yTitle, onclick: () => (b.ytdlp ? go('advanced') : openInstall(['ytdlp'])) },
-      h('span', { class: 'dot dot--' + yState }), h('span', { class: 'bin__name' }, 'yt-dlp'), h('span', { class: 'bin__val' }, yVal)),
-    h('button', { class: 'bin', type: 'button', title: fTitle, onclick: () => (b.ffmpeg ? go('advanced') : openInstall(['ffmpeg'])) },
-      h('span', { class: 'dot dot--' + (b.ffmpeg ? 'ok' : 'bad') }), h('span', { class: 'bin__name' }, 'ffmpeg'), h('span', { class: 'bin__val' }, b.ffmpeg ? 'OK' : '—')),
-    h('button', { class: 'bin', type: 'button', title: T('inst.deno_desc') + (b.denoPath ? '\n' + b.denoPath : ''), onclick: () => (b.deno ? go('advanced') : openInstall(['deno'])) },
-      h('span', { class: 'dot dot--' + (b.deno ? 'ok' : 'off') }), h('span', { class: 'bin__name' }, 'deno'), h('span', { class: 'bin__val' }, b.deno ? 'OK' : '—')));
+    row('ytdlp', 'yt-dlp', 'bad', b.ytdlp ? '' : T('msg.ytdlpneeded')),
+    row('ffmpeg', 'ffmpeg', 'bad', T(b.ffmpeg ? 'msg.ffok' : 'msg.ffmissing')),
+    row('deno', 'deno', 'off', T('inst.deno_desc')));
 }
 
 function updateBadges() {
@@ -1024,6 +1027,7 @@ const PAGES = [
       { type: 'path', name: 'ffmpeg_path', label: 'adv.ffmpegpath', tip: 'adv.ffmpegpath.tip', browse: 'file', detected: () => S.bin.ffmpegPath },
       { type: 'toggle', name: 'deno_prompt', label: 'adv.denoprompt', tip: 'inst.deno_desc' },
       { type: 'actions', buttons: [
+        { ic: 'refresh', label: 'tool.check', fn: () => checkTools() },
         { ic: 'refresh', label: 'adv.update', fn: () => updateYtdlp() },
         { ic: 'download', label: 'adv.dlbin', fn: () => openInstall(['ytdlp']) },
         { ic: 'package', label: 'adv.dlffmpeg', fn: () => openInstall(['ffmpeg']) },
@@ -1036,6 +1040,7 @@ const PAGES = [
     { title: 'upd.section', fields: [
       { type: 'appversion' },
       { type: 'toggle', name: 'update_check', label: 'upd.auto', tip: 'upd.auto.tip' },
+      { type: 'toggle', name: 'tools_auto_update', label: 'tool.auto', tip: 'tool.auto.tip' },
       { type: 'actions', buttons: [{ ic: 'refresh', label: 'adv.hintsreset', fn: () => {
         setSetting('hints_muted', '');
         toast(T('msg.hintsreset'), 'ok');
@@ -1383,17 +1388,36 @@ function alertDialog(message, { title = 'Lasso', kind = '', pre = '' } = {}) {
 // Installation de yt-dlp / ffmpeg (nécessaires) et de Deno (conseillé, facultatif)
 const OPTIONAL_BINS = new Set(['deno']);
 
-function openInstall(components, { startup = false } = {}) {
+// Mises à jour disponibles de yt-dlp, ffmpeg et Deno. Les fichiers choisis à la main dans
+// Avancé ne sont que signalés : c'est à l'utilisateur de les remplacer.
+function openToolUpdates() {
+  const found = Object.keys(S.bin.updates), mine = found.filter(c => S.bin.own.includes(c));
+  const ours = found.filter(c => !mine.includes(c));
+  if (ours.length) return openInstall(ours, { update: true });
+  if (mine.length) alertDialog(T('tool.own', { tools: mine.map(c => TOOL_NAMES[c] + ' ' + S.bin.updates[c]).join(', ') }), { title: T('tool.title'), kind: 'warn' });
+}
+async function checkTools() {
+  toast(T('upd.checking'));
+  const r = await call('tools_check');
+  if (!r) return;
+  S.bin.updates = r.updates; S.bin.own = r.own; S.bin.versions = r.versions;
+  updateBins();
+  if (Object.keys(r.updates).length) openToolUpdates();
+  else if (r.failed) toast(T('tool.failed'), 'bad', 6000);
+  else toast(T('tool.none'), 'ok');
+}
+
+const TOOL_NAMES = { ytdlp: 'yt-dlp', ffmpeg: 'ffmpeg', deno: 'Deno' };
+function openInstall(components, { startup = false, update = false } = {}) {
   if (S.install && S.install.entry && S.modals.includes(S.install.entry)) return;
   const want = components || ['ytdlp', 'ffmpeg'];
-  const missing = want.filter(c => !S.bin[c]);
+  const missing = want.filter(c => update || !S.bin[c]);
   if (!missing.length) { toast(T('inst.all_installed'), 'ok'); return; }
-  const names = { ytdlp: 'yt-dlp', ffmpeg: 'ffmpeg', deno: 'Deno' };
   const rows = {};
   const list = h('div', { class: 'inst' });
   const intro = h('p', { class: 'dialog__msg' });
   const setIntro = () => {
-    intro.textContent = T(missing.some(c => !OPTIONAL_BINS.has(c)) ? 'inst.needed_intro' : 'inst.optional_intro');
+    intro.textContent = update ? T('tool.intro') : T(missing.some(c => !OPTIONAL_BINS.has(c)) ? 'inst.needed_intro' : 'inst.optional_intro');
   };
   for (const c of missing) {
     const status = h('span', { class: 'inst__status' }, T('inst.status_waiting'));
@@ -1409,9 +1433,9 @@ function openInstall(components, { startup = false } = {}) {
       } }, T('inst.never'))
       : null;
     const row = h('div', { class: 'inst__row' },
-      h('div', { class: 'inst__top' }, h('b', null, names[c]),
-        OPTIONAL_BINS.has(c) ? h('span', { class: 'inst__tag' }, T('inst.recommended')) : null, status),
-      h('p', { class: 'inst__desc' }, T('inst.' + c + '_desc')),
+      h('div', { class: 'inst__top' }, h('b', null, TOOL_NAMES[c]),
+        OPTIONAL_BINS.has(c) && !update ? h('span', { class: 'inst__tag' }, T('inst.recommended')) : null, status),
+      h('p', { class: 'inst__desc' }, update ? (S.bin.versions[c] || '?') + ' → ' + S.bin.updates[c] : T('inst.' + c + '_desc')),
       h('div', { class: 'bar', style: 'height:6px' }, fill),
       never);
     rows[c] = { status, fill, never };
@@ -1421,16 +1445,22 @@ function openInstall(components, { startup = false } = {}) {
   const summary = h('p', { class: 'inst__summary', hidden: true });
   const later = h('button', { class: 'btn', type: 'button', onclick: () => entry.close() }, T('inst.btn_later'));
   const go = h('button', { class: 'btn btn--primary', type: 'button', onclick: async () => {
+    if (update && S.jobs.some(j => j.status === 'running')) return toast(T('tool.busy'), 'warn', 6000);
     go.disabled = true; later.disabled = true;
     entry.closable = false;
     for (const c of missing) {
       rows[c].status.textContent = T('inst.status_downloading');
       if (rows[c].never) rows[c].never.remove();
     }
-    await call('install', missing);
-  } }, icon('download'), T('inst.btn_install'));
+    if (await call('install', missing, update) === false) {   // installation ou téléchargement en cours
+      for (const c of missing) rows[c].status.textContent = T('inst.status_waiting');
+      go.disabled = later.disabled = false;
+      entry.closable = true;
+      toast(T('tool.busy'), 'warn', 6000);
+    }
+  } }, icon('download'), T(update ? 'tool.install' : 'inst.btn_install'));
   const entry = modal({
-    title: T('inst.title'), ic: 'package',
+    title: T(update ? 'tool.title' : 'inst.title'), ic: 'package',
     body: [intro, list, summary],
     foot: [later, go],
     closable: true,
@@ -2916,10 +2946,16 @@ async function poll() {
 
 function onEvent(ev) {
   switch (ev.type) {
-    case 'version':
-      S.bin.version = ev.version || '?';
-      S.bin.checking = false;
+    case 'tools':
+      Object.assign(S.bin, { versions: ev.versions, updates: ev.updates, own: ev.own, checking: false });
       updateBins();
+      break;
+    case 'tools_updated':
+      if (ev.done.length) toast(T('tool.updated', { tools: ev.done.map(c => TOOL_NAMES[c]).join(', ') }), 'ok', 6000);
+      if (ev.failed.length) toast(T('tool.autofailed', { tools: ev.failed.map(c => TOOL_NAMES[c]).join(', ') }), 'bad', 9000);
+      break;
+    case 'tools_updates':
+      toast(T('tool.toast', { tools: ev.tools.map(c => TOOL_NAMES[c]).join(', ') }), 'warn', 9000);
       break;
     case 'binaries':
       Object.assign(S.bin, { ytdlp: ev.ytdlp, ffmpeg: ev.ffmpeg, deno: ev.deno, ytdlpPath: ev.ytdlp_path || '', ffmpegPath: ev.ffmpeg_path || '', denoPath: ev.deno_path || '', checking: !!ev.ytdlp });

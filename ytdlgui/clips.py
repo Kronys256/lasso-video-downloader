@@ -17,6 +17,7 @@ import time
 import urllib.parse
 
 from . import command as cmdmod
+from . import hints
 from .binaries import CREATE_NO_WINDOW, IS_WINDOWS
 from .streamproxy import Target
 
@@ -35,7 +36,21 @@ class ClipError(Exception):
 
 
 def resolve(ytdlp, cfg, url, on_proc=None, timeout=180):
-    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises."""
+    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises. Si le
+    navigateur ouvert bloque ses cookies, nouvel essai sans eux."""
+    try:
+        return _resolve(ytdlp, cfg, url, on_proc, timeout)
+    except ClipError as locked:
+        if hints.classify(locked.detail) != hints.COOKIES_LOCKED or not cfg.get("cookies_browser"):
+            raise
+        try:
+            return _resolve(ytdlp, dict(cfg, cookies_browser="", cookies_file=""), url, on_proc, timeout)
+        except ClipError as exc:
+            # Connexion exigée : c'est bien le navigateur ouvert qui bloque
+            raise locked if hints.classify(exc.detail) == "login" else exc
+
+
+def _resolve(ytdlp, cfg, url, on_proc, timeout):
     # --flat-playlist : sur une playlist ou une chaîne, ne pas analyser chaque vidéo
     # (elle sera refusée par check_clippable) ; sans effet sur une vidéo seule.
     cmd = [ytdlp, "-J", "--no-playlist", "--flat-playlist", "--no-warnings"] + cmdmod.build_network_args(cfg) + [url]

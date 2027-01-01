@@ -30,10 +30,12 @@ from . import journal
 from . import preview
 from . import shortcuts
 from . import system
+from . import tls
+from . import tools
 from . import updater
 from .binaries import (
     CREATE_NO_WINDOW, app_dir, download_deno, download_ffmpeg, download_ytdlp, find_deno,
-    find_ffmpeg, find_ytdlp, format_command, get_version, open_folder, resource_path,
+    find_ffmpeg, find_ytdlp, format_command, open_folder, resource_path,
 )
 from .streamproxy import StreamProxy
 from .config import load_settings, save_settings
@@ -144,6 +146,7 @@ def default_settings(base_dir):
         "autoscroll_log": True,
         # Application
         "update_check": True,     # vérifier les mises à jour au démarrage
+        "tools_auto_update": False,   # installer seul celles de yt-dlp, ffmpeg et Deno
         "update_skip": "",        # version que l'utilisateur a choisi d'ignorer
         "deno_prompt": True,      # proposer Deno au démarrage s'il manque
         "shortcut_prompt": True,  # proposer le raccourci du menu Démarrer au démarrage
@@ -198,6 +201,7 @@ class Api:
     """
 
     def __init__(self):
+        tls.install()
         self._dir = app_dir()
         self._lock = threading.RLock()
         self._defaults = default_settings(self._dir)
@@ -210,6 +214,11 @@ class Api:
         self._geometry = stored.get("_geometry", "")
         self._maximized = bool(stored.get("_maximized", False))
         self._update_checked = float(stored.get("_update_checked") or 0)
+        # Dernières versions connues de yt-dlp, ffmpeg et Deno, relues une fois par jour, et
+        # mises à jour déjà annoncées (« ytdlp 2026.12.12,... »)
+        self._tools_checked = float(stored.get("_tools_checked") or 0)
+        self._tools_latest = dict(stored.get("_tools_latest") or {})
+        self._tools_told = str(stored.get("_tools_told") or "")
         self._updated_to = str(stored.get("_updated_to") or "")
         # Dernière version lancée, et version après laquelle montrer les nouveautés (gardée
         # tant qu'elles n'ont pas pu être récupérées, hors ligne par exemple)
@@ -221,6 +230,7 @@ class Api:
         self._engine = eng.Engine(self._q)
         self._events = []
         self._log = collections.deque(maxlen=LOG_KEEP)
+        self._retried = {}   # tâches relancées sans cookies : leur erreur « cookies bloqués »
         self._hints = {}   # erreurs reconnues (ytdlgui/hints.py) par tâche en cours
         self._locked = set()   # tâches en échec parce que le navigateur verrouille ses cookies
         journal.write(["=== Lasso %s ===" % __version__])
@@ -313,6 +323,9 @@ class Api:
             data["_geometry"] = self._geometry
         data["_maximized"] = self._maximized
         data["_update_checked"] = self._update_checked
+        data["_tools_checked"] = self._tools_checked
+        data["_tools_latest"] = self._tools_latest
+        data["_tools_told"] = self._tools_told
         if self._updated_to:
             data["_updated_to"] = self._updated_to
         data["_last_version"] = self._last_version
@@ -330,7 +343,7 @@ class Api:
         ytdlp, ffmpeg = self._paths()
         with self._lock:
             settings = dict(self._settings)
-        self._check_version(ytdlp)
+        threading.Thread(target=self._check_tools, daemon=True).start()
         updated = ""
         if self._updated_to:
             # Premier lancement après une mise à jour : la page l'annonce une fois.
@@ -502,18 +515,75 @@ class Api:
         return {"ytdlp": bool(ytdlp), "ffmpeg": bool(ffmpeg), "deno": bool(deno),
                 "ytdlp_path": ytdlp or "", "ffmpeg_path": ffmpeg or "", "deno_path": deno or ""}
 
-    def _check_version(self, ytdlp):
-        if ytdlp:
-            threading.Thread(
-                target=lambda: self._push({"type": "version", "version": get_version(ytdlp)}),
-                daemon=True).start()
+    def _check_tools(self, force=False):
+        """Versions de yt-dlp, ffmpeg et Deno, et mises à jour disponibles : d'abord d'après
+        les dernières versions connues, puis, au plus une fois par jour, d'après GitHub."""
+        state = self._push_tools()
+        if not force and (not self._settings["update_check"]
+                          or time.time() - self._tools_checked < UPDATE_INTERVAL):
+            return self._tools_found(state)
+        found = tools.latest()
+        if found:
+            self._tools_latest.update(found)
+            if len(found) == 3:   # sinon, les manquantes sont redemandées au prochain lancement
+                self._tools_checked = time.time()
+            self._save()
+            state = self._push_tools(state["versions"])
+        if not force:
+            self._tools_found(state)
+        return dict(state, failed=len(found) < 3)
+
+    def _push_tools(self, versions=None):
+        ytdlp, ffmpeg = self._paths()
+        paths = {"ytdlp": ytdlp, "ffmpeg": ffmpeg, "deno": find_deno()}
+        if versions is None:
+            versions = {t: tools.installed(t, path) for t, path in paths.items() if path}
+        with self._lock:
+            # Fichiers choisis dans Avancé : Lasso ne les remplace pas
+            own = [t for t in ("ytdlp", "ffmpeg") if paths[t] and paths[t] == self._settings[t + "_path"].strip()]
+        state = {"versions": versions, "own": own,
+                 "updates": {t: self._tools_latest[t] for t, v in versions.items()
+                             if tools.outdated(t, v, self._tools_latest.get(t))}}
+        self._push(dict(state, type="tools"))
+        return state
+
+    def _tools_found(self, state):
+        """Installe les mises à jour trouvées si l'option est cochée, sinon les annonce."""
+        ours = [t for t in state["updates"] if t not in state["own"]]
+        if ours and self._auto_tools():
+            return self._auto_update_tools(ours)
+        self._announce_tools(state)
+
+    def _auto_tools(self):
+        return self._settings["update_check"] and self._settings["tools_auto_update"]
+
+    def _auto_update_tools(self, components):
+        """Attend la fin des téléchargements en cours, qui utilisent ces outils. Un échec est
+        signalé, et l'installation retentée au prochain lancement."""
+        while not self._claim_binaries(update=True):
+            time.sleep(5)
+            if not self._auto_tools():
+                return
+        self._install_worker(components, True, auto=True)
+
+    def _announce_tools(self, state):
+        """Une seule annonce par nouvelle version : ensuite, la barre latérale suffit."""
+        told = ",".join("%s %s" % item for item in sorted(state["updates"].items()))
+        if told and told != self._tools_told:
+            self._tools_told = told
+            self._save()
+            self._push({"type": "tools_updates", "tools": sorted(state["updates"])})
+
+    def tools_check(self):
+        """Vérification manuelle (section Avancé)."""
+        return self._check_tools(force=True)
 
     def _refresh_binaries(self):
         ytdlp, ffmpeg = self._paths()
         event = {"type": "binaries", "preview": self._preview(ytdlp, ffmpeg)}
         event.update(self._binaries(ytdlp, ffmpeg))
         self._push(event)
-        self._check_version(ytdlp)
+        threading.Thread(target=self._push_tools, daemon=True).start()
 
     # ---------------------------------------------------------- réglages
     def _style_titlebar(self):
@@ -537,6 +607,8 @@ class Api:
                 self._push({"type": "ext_failed"})
         if name in ("ytdlp_path", "ffmpeg_path"):
             self._refresh_binaries()
+        if name == "tools_auto_update" and value:
+            threading.Thread(target=self._check_tools, daemon=True).start()
         return {"preview": self.get_preview()}
 
     def apply_preset(self, key):
@@ -952,11 +1024,19 @@ class Api:
                         if key:
                             # Première ligne de chaque erreur reconnue, montrée à la fin de la tâche
                             self._hints.setdefault(event[1], {}).setdefault(key, event[2])
+                elif kind == "retry":
+                    found = self._hints.get(event[1], {})
+                    self._retried[event[1]] = found.pop(hints.COOKIES_LOCKED, "")
                 elif kind in ("status", "progress", "title"):
                     dirty = True
                 elif kind == "done":
                     dirty = finished = True
                     found = self._hints.pop(event[1], {})
+                    locked = self._retried.pop(event[1], None)
+                    if locked is not None and "login" in found:
+                        # Le site exige une connexion : c'est bien le navigateur ouvert qui bloque
+                        found.pop("login")
+                        found[hints.after_retry("login")] = locked
                     job = self._engine.jobs.get(event[1])
                     if event[2] not in (0, 101) and not (job and job.cancelled):
                         if "cookies_locked" in found:
@@ -999,37 +1079,55 @@ class Api:
         return system.clipboard_set(text)
 
     # ---------------------------------------------------------- binaires
-    def install(self, components):
-        if self._busy_binary:
+    def install(self, components, update=False):
+        """Installe des outils dans bin/. Avec `update`, remplace ceux qui sont dépassés : refusé
+        pendant un téléchargement, qui les utilise (Windows verrouille un programme lancé)."""
+        if not self._claim_binaries(update):
             return False
-        self._busy_binary = True
-        threading.Thread(target=self._install_worker, args=(list(components),), daemon=True).start()
+        threading.Thread(target=self._install_worker, args=(list(components), update), daemon=True).start()
         return True
 
-    def _install_worker(self, components):
+    def _claim_binaries(self, update=False):
+        with self._lock:
+            if self._busy_binary or (update and any(
+                    j.status == eng.ST_RUNNING for j in list(self._engine.jobs.values()))):
+                return False
+            self._busy_binary = True
+            return True
+
+    def _install_worker(self, components, update, auto=False):
+        """`auto` : sans fenêtre ouverte dans la page, seul le résultat est annoncé."""
         results = {}
+        push = (lambda event: None) if auto else self._push
         for comp in components:
             def progress(pct, comp=comp):
-                self._push({"type": "install_progress", "comp": comp, "pct": round(pct, 1)})
+                push({"type": "install_progress", "comp": comp, "pct": round(pct, 1)})
             try:
                 if comp == "ytdlp":
                     download_ytdlp(progress)
                 elif comp == "deno":
                     download_deno(
                         progress_cb=progress,
-                        status_cb=lambda phase, comp=comp: self._push(
+                        status_cb=lambda phase, comp=comp: push(
                             {"type": "install_status", "comp": comp, "phase": phase}))
                 else:
+                    stable = self._tools_latest.get("ffmpeg") if update else None
                     download_ffmpeg(
+                        **({"url": tools.ffmpeg_url(stable)} if stable else {}),
                         progress_cb=progress,
-                        status_cb=lambda phase, comp=comp: self._push(
+                        status_cb=lambda phase, comp=comp: push(
                             {"type": "install_status", "comp": comp, "phase": phase}))
                 results[comp] = None
             except Exception as exc:
                 results[comp] = str(exc)
-            self._push({"type": "install_step_done", "comp": comp, "error": results[comp]})
+            push({"type": "install_step_done", "comp": comp, "error": results[comp]})
         self._busy_binary = False
-        self._push({"type": "install_all_done", "results": results})
+        push({"type": "install_all_done", "results": results})
+        if auto:
+            self._push({"type": "tools_updated", "done": [c for c in components if not results[c]],
+                        "failed": [c for c in components if results[c]]})
+            self._q.put(("log", "upd", "Mise à jour automatique des outils : " + ", ".join(
+                "%s %s" % (c, results[c] or "OK") for c in components)))
         self._refresh_binaries()
 
     def update_ytdlp(self):
@@ -1049,10 +1147,26 @@ class Api:
         finally:
             self._busy_binary = False
         self._q.put(("log", "upd", msg))
-        self._check_version(ytdlp)
+        threading.Thread(target=self._push_tools, daemon=True).start()
         return {"output": msg}
 
     # ---------------------------------------------------------- analyse
+    @staticmethod
+    def _query(cmd, timeout):
+        """Lance une analyse (`yt-dlp -J`) : (processus terminé, conseil ou None). Cookies du
+        navigateur bloqués : nouvel essai sans eux, sauf si le site exige une connexion."""
+        def run(args):
+            out = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
+                                 encoding="utf-8", errors="replace", creationflags=CREATE_NO_WINDOW)
+            return out, hints.classify(out.stderr) if out.returncode else None
+        out, hint = run(cmd)
+        bare = cmdmod.without_browser_cookies(cmd) if hint == hints.COOKIES_LOCKED else None
+        if bare:
+            again, other = run(bare)
+            if hints.after_retry(other) != hint:
+                return again, other
+        return out, hint
+
     def analyze(self, url):
         ytdlp, _ = self._paths()
         if not ytdlp:
@@ -1065,11 +1179,10 @@ class Api:
         cmd += cmdmod.build_network_args(cfg)
         cmd.append(url)
         try:
-            out = subprocess.run(cmd, capture_output=True, text=True, timeout=180,
-                                 encoding="utf-8", errors="replace", creationflags=CREATE_NO_WINDOW)
+            out, hint = self._query(cmd, 180)
             if out.returncode == 0 and out.stdout.strip():
                 return {"info": _trim_info(jsonmod.loads(out.stdout))}
-            return {"error": (out.stderr or "").strip()[-800:] or T("an.nodata"), "hint": hints.classify(out.stderr)}
+            return {"error": (out.stderr or "").strip()[-800:] or T("an.nodata"), "hint": hint}
         except Exception as exc:
             return {"error": str(exc)}
 
@@ -1086,13 +1199,12 @@ class Api:
         cmd += cmdmod.build_network_args(cfg)
         cmd.append(url)
         try:
-            out = subprocess.run(cmd, capture_output=True, text=True, timeout=90,
-                                 encoding="utf-8", errors="replace", creationflags=CREATE_NO_WINDOW)
+            out, hint = self._query(cmd, 90)
             info = jsonmod.loads(out.stdout) if out.returncode == 0 and out.stdout.strip() else None
         except Exception as exc:
             return {"error": str(exc)}
         if not isinstance(info, dict):
-            return {"error": (out.stderr or "").strip()[-400:] or T("an.nodata"), "hint": hints.classify(out.stderr)}
+            return {"error": (out.stderr or "").strip()[-400:] or T("an.nodata"), "hint": hint}
         thumbs = [t.get("url") for t in info.get("thumbnails") or [] if t.get("url")]
         res = {"title": info.get("title"), "uploader": info.get("uploader") or info.get("channel"),
                "thumbnail": info.get("thumbnail") or (thumbs[-1] if thumbs else None)}

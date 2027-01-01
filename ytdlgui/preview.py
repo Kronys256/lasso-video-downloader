@@ -308,6 +308,28 @@ class Previews:
         if ffmpeg:
             cmd += ["--ffmpeg-location", ffmpeg]
         cmd += cmdmod.build_network_args(cfg) + [s.url]
+        rc, tail = self._run_local(s, cmd)
+        if rc and not s.closed and hints.classify("\n".join(tail)) == hints.COOKIES_LOCKED:
+            bare = cmdmod.without_browser_cookies(cmd)
+            if bare:
+                rc, tail = self._run_local(s, bare)
+        if s.closed:
+            return
+        path = None
+        if rc == 0:
+            for name in os.listdir(s.work_dir):
+                if name.startswith("preview.") and not name.endswith((".part", ".ytdl", ".json")):
+                    path = os.path.join(s.work_dir, name)
+        if not path:
+            self._push({"type": "preview_failed", "sid": s.sid, "error": "\n".join(tail)[-500:]})
+            return
+        ext = os.path.splitext(path)[1].lower()
+        mime = {".mp4": "video/mp4", ".webm": "video/webm", ".mkv": "video/x-matroska"}.get(ext, "video/mp4")
+        url = self._proxy.add(self._key(s, "local"), Target(path=path, mime=mime))
+        self._push({"type": "preview_ready", "sid": s.sid, "url": url, "mime": mime})
+
+    def _run_local(self, s, cmd):
+        """Télécharge l'aperçu : (code de retour, dernières lignes de yt-dlp)."""
         parts, index, last, tail = 1, 0, 0.0, []
         try:
             s.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -329,20 +351,7 @@ class Previews:
             rc = s.proc.wait()
         except Exception as exc:
             rc, tail = -1, [str(exc)]
-        if s.closed:
-            return
-        path = None
-        if rc == 0:
-            for name in os.listdir(s.work_dir):
-                if name.startswith("preview.") and not name.endswith((".part", ".ytdl", ".json")):
-                    path = os.path.join(s.work_dir, name)
-        if not path:
-            self._push({"type": "preview_failed", "sid": s.sid, "error": "\n".join(tail)[-500:]})
-            return
-        ext = os.path.splitext(path)[1].lower()
-        mime = {".mp4": "video/mp4", ".webm": "video/webm", ".mkv": "video/x-matroska"}.get(ext, "video/mp4")
-        url = self._proxy.add(self._key(s, "local"), Target(path=path, mime=mime))
-        self._push({"type": "preview_ready", "sid": s.sid, "url": url, "mime": mime})
+        return rc, tail
 
     # ---------------------------------------------------------- fermeture
     def close(self, sid):
