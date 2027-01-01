@@ -309,7 +309,7 @@ class Previews:
             cmd += ["--ffmpeg-location", ffmpeg]
         cmd += cmdmod.build_network_args(cfg) + [s.url]
         rc, tail = self._run_local(s, cmd)
-        if rc and not s.closed and hints.classify("\n".join(tail)) == hints.COOKIES_LOCKED:
+        if rc and not s.closed and hints.classify("\n".join(tail)) in hints.COOKIES_UNREADABLE:
             bare = cmdmod.without_browser_cookies(cmd)
             if bare:
                 rc, tail = self._run_local(s, bare)

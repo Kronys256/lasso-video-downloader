@@ -2548,9 +2548,10 @@ const HINT_ACTIONS = {
   } },
   sites: { ic: 'external', label: 'hint.act.sites', run: () => call('open_url', SITES_URL) },
   close: { ic: 'retry', label: 'lock.close', run: () => closeBrowserRetry() },
+  extension: { ic: 'package', label: 'ext.use', run: () => openExtension() },
 };
 const HINT_ACTION_OF = {
-  login: 'network', cookies_locked: 'close', geo: 'network', rate_limit: 'network', network: 'network',
+  login: 'network', cookies_locked: 'close', cookies_encrypted: 'extension', geo: 'network', rate_limit: 'network', network: 'network',
   format: 'format', ffmpeg: 'ffmpeg', js_runtime: 'deno', outdated: 'update', disk_full: 'dest', unsupported: 'sites',
 };
 
@@ -2562,7 +2563,7 @@ function hintText(key) {
   if (key === 'cookies_locked') return { title: T('lock.title'), msg: T('lock.msg', { browser: cookiesBrowser(), network: L('tab.network') }) };
   // Les messages citent les réglages par leur libellé, pour rester justes dans chaque langue
   return { title: T('hint.' + key + '.title'), msg: T('hint.' + key + '.msg', {
-    network: L('tab.network'), format: L('tab.format'), proxy: L('net.proxy'), geo: L('net.geo'), sleep: L('net.sleep') }) };
+    network: L('tab.network'), browser: cookiesBrowser(), format: L('tab.format'), proxy: L('net.proxy'), geo: L('net.geo'), sleep: L('net.sleep') }) };
 }
 const mutedHints = () => (S.settings.hints_muted || '').split(',').filter(Boolean);
 // Lignes « ERROR: » de la sortie de yt-dlp, sans préfixe : le détail montré sous l'explication
@@ -2592,7 +2593,7 @@ function openHint(key, detail, { manual = false, onDone } = {}) {
       detail ? h('pre', { class: 'out' }, detail) : null,
       mute ? h('label', { class: 'sc-opt hint-mute', for: 'hint-mute' }, mute, h('span', null, T('hint.mute'))) : null],
     foot: [h('button', { class: 'btn' + (act ? '' : ' btn--primary'), type: 'button', onclick: () => m.close() }, T('dlg.ok')),
-      key === 'cookies_locked' ? h('button', { class: 'btn', type: 'button', onclick: () => { m.close(); openExtension(); } }, icon('package'), T('ext.use')) : null,
+      key === 'cookies_locked' || key === 'login' ? h('button', { class: 'btn', type: 'button', onclick: () => { m.close(); openExtension(); } }, icon('package'), T('ext.use')) : null,
       act ? h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { m.close(); act.run(); } }, icon(act.ic), actLabel(act)) : null],
     onClose: () => {
       if (mute && mute.checked && !mutedHints().includes(key)) setSetting('hints_muted', [...mutedHints(), key].join(','));
@@ -2624,11 +2625,10 @@ function openExtension() {
     setSetting('extension_on', true);
     if (S.view === 'network') renderView();
   };
-  const store = S.extension.store;
   const files = h('div', { class: 'ext__files' });
   const paint = busy => {
     const { path, current } = S.extension;
-    const get = h('button', { class: 'btn' + (store || (path && current) ? '' : ' btn--primary'), type: 'button', disabled: !!busy, onclick: async () => {
+    const get = h('button', { class: 'btn' + (path && current ? '' : ' btn--primary'), type: 'button', disabled: !!busy, onclick: async () => {
       enable();
       paint(true);
       const r = await call('ext_download');
@@ -2651,11 +2651,7 @@ function openExtension() {
   paint();
   const m = modal({
     title: T('ext.section'), ic: 'package',
-    body: [
-      store ? h('div', { class: 'ext__store' }, h('p', { class: 'dialog__msg' }, T('ext.store.msg')),
-        h('button', { class: 'btn btn--primary', type: 'button', onclick: () => { enable(); call('open_url', store); } }, icon('external'), T('ext.store'))) : null,
-      store ? h('h3', { class: 'ext__manual' }, T('ext.manual')) : null,
-      h('p', { class: 'dialog__msg' }, T('ext.steps')), files],
+    body: [h('p', { class: 'dialog__msg' }, T('ext.steps')), files],
     foot: [h('button', { class: 'btn', type: 'button', onclick: () => m.close() }, T('an.close'))],
   });
 }

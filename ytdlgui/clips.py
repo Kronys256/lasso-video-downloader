@@ -36,17 +36,17 @@ class ClipError(Exception):
 
 
 def resolve(ytdlp, cfg, url, on_proc=None, timeout=180):
-    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises. Si le
-    navigateur ouvert bloque ses cookies, nouvel essai sans eux."""
+    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises. Si les
+    cookies du navigateur sont illisibles, nouvel essai sans eux."""
     try:
         return _resolve(ytdlp, cfg, url, on_proc, timeout)
     except ClipError as locked:
-        if hints.classify(locked.detail) != hints.COOKIES_LOCKED or not cfg.get("cookies_browser"):
+        if hints.classify(locked.detail) not in hints.COOKIES_UNREADABLE or not cfg.get("cookies_browser"):
             raise
         try:
             return _resolve(ytdlp, dict(cfg, cookies_browser="", cookies_file=""), url, on_proc, timeout)
         except ClipError as exc:
-            # Connexion exigée : c'est bien le navigateur ouvert qui bloque
+            # Connexion exigée : c'est bien la lecture des cookies qui bloque
             raise locked if hints.classify(exc.detail) == "login" else exc
 
 

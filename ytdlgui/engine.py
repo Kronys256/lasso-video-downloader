@@ -168,7 +168,7 @@ class Engine:
         self._finish(job, rc)
 
     def _execute(self, job):
-        """Lance job.cmd et suit sa sortie : (code de retour, cookies du navigateur bloqués)."""
+        """Lance job.cmd et suit sa sortie : (code de retour, cookies du navigateur illisibles)."""
         locked = False
         job.phase = PHASE_DOWNLOAD
         job.part_index = 0
@@ -195,7 +195,7 @@ class Engine:
                     continue
                 job.log.append(line)
                 self._post("log", job.id, line)
-                locked = locked or hints.classify(line) == hints.COOKIES_LOCKED
+                locked = locked or hints.classify(line) in hints.COOKIES_UNREADABLE
                 self._parse_line(job, line)
         except Exception as exc:
             self._post("log", job.id, "Erreur de lecture de la sortie de yt-dlp : %s" % exc)

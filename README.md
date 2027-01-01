@@ -17,7 +17,7 @@ Lasso downloads from every site yt-dlp supports, more than 1,700: YouTube, Twitc
   - The clip editor plays the video directly when the site provides a playable stream. Otherwise, it offers to download a 720p preview first.
   - Chapters appear when the site provides them.
 - **Live streams:** they cannot be cut while they are live.
-- **Content behind an account** (private or age-restricted videos, often Instagram and Facebook): use your browser's cookies, in the *Network & accounts* settings page.
+- **Content behind an account** (private or age-restricted videos, often Instagram and Facebook): use the [browser extension](#browser-extension), or your browser's cookies in the *Network & accounts* settings page.
 - **Not supported:** DRM-protected services (Netflix, Disney+, Prime Video, Spotify, Deezer…).
 
 ## Getting started
@@ -92,13 +92,47 @@ Every option is explained right under its name.
 
 ## Browser extension
 
-Chrome, Opera, Edge, Brave and Vivaldi keep their cookies locked while they are open. When a video requires you to be signed in, Lasso then offers to close the browser and start the download again. The Lasso extension lets you keep it open: on the video's page, clicking its icon sends Lasso the link and, if you want, that site's cookies.
+The **Send to Lasso** extension adds a button to your browser: on a video's page, it sends the link to Lasso, which downloads it. It is optional.
 
-1. In Lasso: *Network & accounts* › *Install the extension...* › *Download the extension*. Lasso gets the one matching its own version, also attached to each [release](../../releases) (`Lasso-extension.zip`).
-2. In the browser, open the extensions page (`chrome://extensions`, `opera://extensions`...), turn on developer mode, click *Load unpacked* and choose the `extension` folder, next to the executable.
-3. The first time you click the icon, allow the browser in Lasso, after checking that both show the same code.
+![The extension: sending a video, then the code to check on first use](docs/extension/en.png)
 
-Firefox does not need it: it does not lock its cookies.
+**What is it for?** Some videos require you to be signed in to an account. Lasso then needs the site's cookies, which prove that you are signed in. But on Windows, Chrome, Opera, Edge, Brave and Vivaldi lock them while they are open, and recent versions of Chrome encrypt them even once closed. The extension passes them to Lasso, with your consent and without closing the browser. Firefox does not need it: Lasso reads its cookies directly (*Network & accounts* › *Use browser cookies*).
+
+### Install
+
+The extension is not on the Chrome Web Store: it comes with each version of Lasso and is installed by hand, only once.
+
+1. In Lasso, open *Network & accounts* › *Install the extension...* and click *Download the extension*, then *Copy path*.
+2. In the browser, open the extensions page: `chrome://extensions`, `opera://extensions`, `edge://extensions`, `brave://extensions` or `vivaldi://extensions`.
+3. Turn on **developer mode**, click **Load unpacked** and choose the folder you copied (`extension`, next to the executable). Do not delete or move that folder afterwards: the browser uses it.
+4. Click the Lasso icon in the browser (it may be inside the extensions menu, where you can pin it), then *Connect to Lasso*.
+5. Lasso shows a code: if it matches the one in the extension, click *Allow*.
+
+Without going through Lasso, `Lasso-extension.zip` can also be downloaded from the [Releases](../../releases) page: extract the archive, then continue from step 2. You then need to turn on *Receive videos from the extension* yourself, in *Network & accounts*.
+
+### Use
+
+Lasso must be open. On the video's page, click the icon, then *Download* or *Add to queue*.
+
+- **Public video:** leave the cookies box unticked. Only the link is sent.
+- **Video that requires signing in:** sign in to the site in the browser, then tick *Send the cookies from...*. The browser asks for your consent for that site. The choice is remembered for each site.
+
+> **Cookies give access to your account.** The extension only sends them to Lasso, on your computer, and never unless the box is ticked. Only install the extension from Lasso or from this repository.
+
+*Remove access to...*, in the extension, withdraws the consent given for a site. In Lasso, *Network & accounts* › *Forget all* removes every allowed browser.
+
+### Update or remove
+
+- **Update:** after updating Lasso, open *Install the extension...* again, click *Download the extension*, then the extension's reload button on the browser's extensions page.
+- **Remove:** remove it from the browser's extensions page, then turn off *Receive videos from the extension* in Lasso.
+
+### Troubleshooting
+
+- **"Lasso is not responding":** open Lasso and check that *Receive videos from the extension* is turned on in *Network & accounts*.
+- **The site still asks you to sign in:** check that the video plays in the browser, then send it again with the cookies box ticked.
+- **The browser warns about a developer mode extension:** this is normal for an extension installed by hand.
+- **Private browsing:** first allow the extension in private windows, on its details page.
+- **"Site not supported":** the extension does not add sites. Lasso downloads from those that [yt-dlp supports](#supported-sites).
 
 ## Uninstall
 
@@ -125,7 +159,7 @@ Lasso sends no personal data and contains no analytics or telemetry. It only con
 
 Your browser's cookies are read, on your computer, only if you turn on *Use browser cookies* (*Network & accounts* page), and are only sent to the site of the video being downloaded.
 
-**Browser extension.** When you click *Download* or *Add to queue*, and only then, the extension sends the Lasso app on your computer the page's address and, if the box is ticked, the cookies of its site. The browser first asks for your consent for each site. Nothing is sent to Lasso's author or to any other server. Lasso keeps these cookies in memory, writes them to a temporary file for the duration of the download, then deletes that file. The extension only stores its authorization and the state of the box. Lasso receives nothing while *Receive videos from the extension* is turned off.
+**Browser extension.** When you click *Download* or *Add to queue*, and only then, the extension sends the Lasso app on your computer the page's address and, if the box is ticked, the cookies of its site. The box is unticked at first, and the browser asks for your consent for each site before its cookies are sent for the first time. Nothing is sent to Lasso's author or to any other server. Lasso keeps these cookies in memory, writes them to a temporary file for the duration of the download, then deletes that file. The extension only stores its authorization and the list of sites whose cookies you send. Lasso receives nothing while *Receive videos from the extension* is turned off.
 
 Lasso keeps a log in `lasso.log`, next to the executable (about 4 MB at most, with `lasso.log.1`), to help understand an error afterwards. It stays on your computer: Lasso never sends it anywhere. It lists the addresses and titles of what you download, but neither your password nor your cookies, so read it before sharing it. You can delete it at any time.
 

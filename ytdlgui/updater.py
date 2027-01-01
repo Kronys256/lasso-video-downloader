@@ -38,9 +38,6 @@ SUMS = "SHA256SUMS.txt"
 # LASSO_EXTENSION_URL remplace l'adresse (tests avec un faux serveur de releases).
 EXTENSION = "Lasso-extension.zip"
 EXTENSION_URL = os.environ.get("LASSO_EXTENSION_URL") or "https://github.com/%s/releases/download/v%%s/" % REPO
-# Fiche de l'extension sur le Chrome Web Store ; vide tant qu'elle n'y est pas publiée :
-# l'application ne propose alors que l'installation manuelle.
-EXTENSION_STORE_URL = ""
 # L'archive (<nom>-windows.zip, <nom>-linux.tar.gz), son dossier racine et l'exécutable
 # portent le nom de l'application : "Lasso" à partir de la 1.7, "YTDL-Interface" avant.
 # Les deux sont acceptés, le plus récent d'abord, pour franchir le changement de nom.

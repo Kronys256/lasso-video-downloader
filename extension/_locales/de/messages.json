@@ -17,6 +17,12 @@
   "cookiesTip": {
     "message": "Für Videos, die eine Anmeldung verlangen."
   },
+  "cookiesWarn": {
+    "message": "Diese Cookies geben Zugriff auf Ihr Konto auf dieser Website. Sie gehen nur an Lasso auf diesem Computer und werden nach dem Download gelöscht."
+  },
+  "forget": {
+    "message": "Zugriff auf {site} entziehen"
+  },
   "connect": {
     "message": "Mit Lasso verbinden"
   },

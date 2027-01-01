@@ -53,20 +53,37 @@ function showCode(code) {
 async function showSend() {
   chrome.action.setBadgeText({ text: '' });
   if (!site) return show(text('nopage'));
-  const { withCookies = true } = await chrome.storage.local.get('withCookies');
-  const box = el('input', { type: 'checkbox', checked: withCookies,
-    onchange: () => chrome.storage.local.set({ withCookies: box.checked }) });
+  // Jamais coché d'office : le choix est retenu pour chaque site (setSite)
+  const { sites = [] } = await chrome.storage.local.get('sites');
+  const allowed = await chrome.permissions.contains({ origins: [pattern(site)] });
+  const tip = el('span', { className: 'muted' });
+  const paint = () => { tip.textContent = t(box.checked ? 'cookiesWarn' : 'cookiesTip'); };
+  const box = el('input', { type: 'checkbox', checked: allowed && sites.includes(site), onchange: paint });
+  paint();
   const go = start => () => send(start, box.checked);
   show(el('p', { className: 'page', textContent: tab.title || tab.url, title: tab.url }),
-    el('label', {}, box, el('span', {}, t('cookies', { site }), el('br'), el('span', { className: 'muted', textContent: t('cookiesTip') }))),
-    el('div', { className: 'actions' }, button('download', go(true), true), button('queue', go(false))));
+    el('label', {}, box, el('span', {}, t('cookies', { site }), el('br'), tip)),
+    el('div', { className: 'actions' }, button('download', go(true), true), button('queue', go(false))),
+    ...(allowed ? [el('button', { type: 'button', className: 'link', textContent: t('forget', { site }), onclick: forget })] : []));
+}
+
+async function setSite(on) {
+  const { sites = [] } = await chrome.storage.local.get('sites');
+  await chrome.storage.local.set({ sites: [...sites.filter(s => s !== site), ...(on ? [site] : [])] });
+}
+
+// Le navigateur redemandera son accord au prochain envoi de cookies de ce site
+async function forget() {
+  await chrome.permissions.remove({ origins: [pattern(site)] });
+  await setSite(false);
+  refresh();
 }
 
 async function send(start, withCookies) {
   for (const b of main.querySelectorAll('button, input')) b.disabled = true;
   // Noté d'abord : la demande d'accès peut fermer cette fenêtre, background.js prend alors le relais
-  const saved = chrome.storage.session.set({
-    pending: { url: tab.url, tabId: tab.id, start, site: withCookies ? site : '', at: Date.now() } });
+  const saved = Promise.all([setSite(withCookies), chrome.storage.session.set({
+    pending: { url: tab.url, tabId: tab.id, start, site: withCookies ? site : '', at: Date.now() } })]);
   if (withCookies) {
     // Sans await avant : le navigateur n'accepte cette demande qu'en réponse directe au clic
     const allowed = await chrome.permissions.request({ origins: [pattern(site)] }).catch(() => false);

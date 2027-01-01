@@ -836,8 +836,6 @@ button.chip--warn:hover { color: var(--warn); border-color: color-mix(in srgb, v
 .ext__files { margin-top: var(--sp-4); }
 .ext__files pre.out { overflow-wrap: anywhere; }
 .ext__files .row__actions { margin-top: var(--sp-3); }
-.ext__store { display: grid; gap: var(--sp-3); justify-items: start; }
-.ext__manual { margin: var(--sp-5) 0 var(--sp-2); padding-top: var(--sp-4); border-top: 1px solid var(--line); font: 600 14px/1.3 var(--font-ui); color: var(--text); }
 
 .hint-box { display: grid; gap: var(--sp-2); justify-items: start; margin: var(--sp-3) 0; }
 .hint-box strong { color: var(--warn); }

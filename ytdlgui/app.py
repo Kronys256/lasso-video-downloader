@@ -832,11 +832,10 @@ class Api:
 
     @staticmethod
     def _extension():
-        """Extension présente sur le disque (chemin vide sinon) et lien vers sa fiche du Store."""
+        """Extension présente sur le disque (chemin vide sinon)."""
         version = updater.extension_version()
         return {"path": os.path.normpath(updater.extension_dir()) if version else "", "version": version,
-                "current": version == __version__ or not updater.frozen(),
-                "store": updater.EXTENSION_STORE_URL}
+                "current": version == __version__ or not updater.frozen()}
 
     def ext_download(self):
         """Récupère l'extension de la release qui correspond à cette version. Depuis les
@@ -1026,17 +1025,17 @@ class Api:
                             self._hints.setdefault(event[1], {}).setdefault(key, event[2])
                 elif kind == "retry":
                     found = self._hints.get(event[1], {})
-                    self._retried[event[1]] = found.pop(hints.COOKIES_LOCKED, "")
+                    self._retried[event[1]] = {k: found.pop(k) for k in hints.COOKIES_UNREADABLE if k in found}
                 elif kind in ("status", "progress", "title"):
                     dirty = True
                 elif kind == "done":
                     dirty = finished = True
                     found = self._hints.pop(event[1], {})
-                    locked = self._retried.pop(event[1], None)
-                    if locked is not None and "login" in found:
-                        # Le site exige une connexion : c'est bien le navigateur ouvert qui bloque
+                    unreadable = self._retried.pop(event[1], None)
+                    if unreadable and "login" in found:
+                        # Le site exige une connexion : c'est bien la lecture des cookies qui bloque
                         found.pop("login")
-                        found[hints.after_retry("login")] = locked
+                        found.update(unreadable)
                     job = self._engine.jobs.get(event[1])
                     if event[2] not in (0, 101) and not (job and job.cancelled):
                         if "cookies_locked" in found:
@@ -1154,16 +1153,16 @@ class Api:
     @staticmethod
     def _query(cmd, timeout):
         """Lance une analyse (`yt-dlp -J`) : (processus terminé, conseil ou None). Cookies du
-        navigateur bloqués : nouvel essai sans eux, sauf si le site exige une connexion."""
+        navigateur illisibles : nouvel essai sans eux, sauf si le site exige une connexion."""
         def run(args):
             out = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
                                  encoding="utf-8", errors="replace", creationflags=CREATE_NO_WINDOW)
             return out, hints.classify(out.stderr) if out.returncode else None
         out, hint = run(cmd)
-        bare = cmdmod.without_browser_cookies(cmd) if hint == hints.COOKIES_LOCKED else None
+        bare = cmdmod.without_browser_cookies(cmd) if hint in hints.COOKIES_UNREADABLE else None
         if bare:
             again, other = run(bare)
-            if hints.after_retry(other) != hint:
+            if hints.after_retry(hint, other) != hint:
                 return again, other
         return out, hint
 

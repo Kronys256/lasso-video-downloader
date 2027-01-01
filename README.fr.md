@@ -17,7 +17,7 @@ Lasso télécharge depuis tous les sites que reconnaît yt-dlp, plus de 1 700 : 
   - L'éditeur affiche directement la vidéo quand le site fournit un flux lisible. Sinon, il propose de télécharger d'abord un aperçu en 720p.
   - Les chapitres apparaissent quand le site en fournit.
 - **Directs :** ils ne peuvent pas être découpés tant qu'ils sont en cours.
-- **Contenus réservés aux comptes** (vidéos privées, limitées par l'âge, souvent Instagram et Facebook) : utilisez les cookies de votre navigateur, dans la page de réglages *Réseau et comptes*.
+- **Contenus réservés aux comptes** (vidéos privées, limitées par l'âge, souvent Instagram et Facebook) : utilisez l'[extension de navigateur](#extension-de-navigateur), ou les cookies de votre navigateur dans la page de réglages *Réseau et comptes*.
 - **Non pris en charge :** les services protégés par DRM (Netflix, Disney+, Prime Video, Spotify, Deezer…).
 
 ## Lancement
@@ -92,13 +92,47 @@ Chaque option est expliquée directement sous son nom.
 
 ## Extension de navigateur
 
-Chrome, Opera, Edge, Brave et Vivaldi gardent leurs cookies sous verrou tant qu'ils sont ouverts. Quand une vidéo demande d'être connecté, Lasso propose alors de fermer le navigateur et de relancer le téléchargement. L'extension Lasso évite de le fermer : sur la page de la vidéo, un clic sur son icône envoie à Lasso le lien et, si vous le voulez, les cookies de ce site.
+L'extension **Envoyer à Lasso** ajoute un bouton à votre navigateur : sur la page d'une vidéo, elle envoie le lien à Lasso, qui la télécharge. Elle est facultative.
 
-1. Dans Lasso : *Réseau et comptes* › *Installer l'extension...* › *Télécharger l'extension*. Lasso prend celle qui correspond à sa version, aussi jointe à chaque [release](../../releases) (`Lasso-extension.zip`).
-2. Dans le navigateur, ouvrir la page des extensions (`chrome://extensions`, `opera://extensions`...), activer le mode développeur, cliquer sur *Charger l'extension non empaquetée* et choisir le dossier `extension`, à côté de l'exécutable.
-3. Au premier clic sur l'icône, autoriser le navigateur dans Lasso, après avoir vérifié que le code affiché est le même des deux côtés.
+![L'extension : envoi d'une vidéo, puis code à vérifier au premier usage](docs/extension/fr.png)
 
-Firefox n'en a pas besoin : il ne verrouille pas ses cookies.
+**À quoi sert-elle ?** Certaines vidéos demandent d'être connecté à un compte. Lasso a alors besoin des cookies du site, qui prouvent que vous êtes connecté. Or, sous Windows, Chrome, Opera, Edge, Brave et Vivaldi les verrouillent tant qu'ils sont ouverts, et les versions récentes de Chrome les chiffrent même une fois fermées. L'extension les transmet à Lasso, avec votre accord et sans fermer le navigateur. Firefox n'en a pas besoin : Lasso lit ses cookies directement (*Réseau et comptes* › *Utiliser les cookies du navigateur*).
+
+### Installer
+
+L'extension n'est pas sur le Chrome Web Store : elle est fournie avec chaque version de Lasso et s'installe à la main, une seule fois.
+
+1. Dans Lasso, ouvrir *Réseau et comptes* › *Installer l'extension...* et cliquer sur *Télécharger l'extension*, puis sur *Copier le chemin*.
+2. Dans le navigateur, ouvrir la page des extensions : `chrome://extensions`, `opera://extensions`, `edge://extensions`, `brave://extensions` ou `vivaldi://extensions`.
+3. Activer le **mode développeur**, cliquer sur **Charger l'extension non empaquetée** et choisir le dossier copié (`extension`, à côté de l'exécutable). Ne pas supprimer ni déplacer ce dossier ensuite : le navigateur s'en sert.
+4. Cliquer sur l'icône de Lasso dans le navigateur (elle peut être rangée dans le menu des extensions, d'où on peut l'épingler), puis sur *Connecter à Lasso*.
+5. Lasso affiche un code : s'il est le même que dans l'extension, cliquer sur *Autoriser*.
+
+Sans passer par Lasso, `Lasso-extension.zip` se télécharge aussi depuis la page [Releases](../../releases) : extraire l'archive, puis reprendre à l'étape 2. Il faut alors activer soi-même *Recevoir les vidéos de l'extension* dans *Réseau et comptes*.
+
+### Utiliser
+
+Lasso doit être ouvert. Sur la page de la vidéo, cliquer sur l'icône, puis sur *Télécharger* ou *Ajouter à la file*.
+
+- **Vidéo publique :** laisser la case des cookies décochée. Seul le lien est envoyé.
+- **Vidéo qui demande d'être connecté :** se connecter au site dans le navigateur, puis cocher *Envoyer les cookies de...*. Le navigateur demande votre accord pour ce site. Le choix est retenu site par site.
+
+> **Les cookies donnent accès à votre compte.** L'extension ne les envoie qu'à Lasso, sur votre ordinateur, et jamais sans que la case soit cochée. N'installez l'extension que depuis Lasso ou depuis ce dépôt.
+
+*Retirer l'accès à...*, dans l'extension, annule l'accord donné pour un site. Dans Lasso, *Réseau et comptes* › *Tout oublier* retire tous les navigateurs autorisés.
+
+### Mettre à jour ou supprimer
+
+- **Mettre à jour :** après une mise à jour de Lasso, rouvrir *Installer l'extension...*, cliquer sur *Télécharger l'extension*, puis sur le bouton de rechargement de l'extension dans la page des extensions du navigateur.
+- **Supprimer :** la retirer depuis la page des extensions du navigateur, puis désactiver *Recevoir les vidéos de l'extension* dans Lasso.
+
+### En cas de problème
+
+- **« Lasso ne répond pas » :** ouvrir Lasso et vérifier que *Recevoir les vidéos de l'extension* est activé dans *Réseau et comptes*.
+- **Le site demande toujours d'être connecté :** vérifier que la vidéo se lit dans le navigateur, puis la renvoyer avec la case des cookies cochée.
+- **Le navigateur signale une extension en mode développeur :** c'est normal pour une extension installée à la main.
+- **Navigation privée :** autoriser d'abord l'extension en navigation privée, dans sa page de détails.
+- **« Site non pris en charge » :** l'extension n'ajoute pas de sites. Lasso télécharge depuis ceux que [yt-dlp reconnaît](#sites-compatibles).
 
 ## Désinstaller
 
@@ -125,7 +159,7 @@ Lasso n'envoie aucune donnée personnelle et ne contient ni statistiques ni tél
 
 Les cookies de votre navigateur ne sont lus, sur votre ordinateur, que si vous activez *Utiliser les cookies du navigateur* (page *Réseau et comptes*), et ne sont envoyés qu'au site de la vidéo téléchargée.
 
-**Extension de navigateur.** Quand vous cliquez sur *Télécharger* ou *Ajouter à la file*, et seulement à ce moment-là, l'extension envoie à l'application Lasso de votre ordinateur l'adresse de la page et, si la case est cochée, les cookies de son site. Le navigateur vous demande d'abord votre accord pour chaque site. Rien n'est envoyé à l'auteur de Lasso ni à un autre serveur. Lasso garde ces cookies en mémoire, les écrit dans un fichier temporaire le temps du téléchargement, puis efface ce fichier. L'extension ne conserve que son autorisation et l'état de la case. Lasso ne reçoit rien tant que *Recevoir les vidéos de l'extension* est désactivé.
+**Extension de navigateur.** Quand vous cliquez sur *Télécharger* ou *Ajouter à la file*, et seulement à ce moment-là, l'extension envoie à l'application Lasso de votre ordinateur l'adresse de la page et, si la case est cochée, les cookies de son site. La case est décochée au départ, et le navigateur vous demande votre accord pour chaque site avant le premier envoi de ses cookies. Rien n'est envoyé à l'auteur de Lasso ni à un autre serveur. Lasso garde ces cookies en mémoire, les écrit dans un fichier temporaire le temps du téléchargement, puis efface ce fichier. L'extension ne conserve que son autorisation et la liste des sites dont vous envoyez les cookies. Lasso ne reçoit rien tant que *Recevoir les vidéos de l'extension* est désactivé.
 
 Lasso tient un journal dans `lasso.log`, à côté de l'exécutable (4 Mo environ au plus, avec `lasso.log.1`), pour comprendre une erreur après coup. Il reste sur votre ordinateur : Lasso ne l'envoie nulle part. Il contient les adresses et les titres de ce que vous téléchargez, mais ni votre mot de passe ni vos cookies : relisez-le avant de le partager. Vous pouvez le supprimer à tout moment.
 

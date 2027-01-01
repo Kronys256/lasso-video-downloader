@@ -17,6 +17,12 @@
   "cookiesTip": {
     "message": "Dla filmów, które wymagają zalogowania."
   },
+  "cookiesWarn": {
+    "message": "Te ciasteczka dają dostęp do Twojego konta w tej witrynie. Trafiają tylko do Lasso na tym komputerze i są usuwane po pobraniu."
+  },
+  "forget": {
+    "message": "Cofnij dostęp do {site}"
+  },
   "connect": {
     "message": "Połącz z Lasso"
   },

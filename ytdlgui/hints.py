@@ -9,6 +9,7 @@ import re
 # cookies, et « please report this issue » (ajouté à toute erreur imprévue) vient en dernier.
 _HINTS = [(key, re.compile(pattern, re.I)) for key, pattern in (
     ("cookies_locked", r"Could not copy Chrome cookie database"),
+    ("cookies_encrypted", r"Failed to decrypt with DPAPI"),
     ("ffmpeg", r"ffmpeg is not installed|ffmpeg not found|ffprobe and ffmpeg not found"),
     ("disk_full", r"No space left on device|Disk quota exceeded|\[Errno 28\]"),
     ("drm", r"DRM protected"),
@@ -29,15 +30,16 @@ _HINTS = [(key, re.compile(pattern, re.I)) for key, pattern in (
 )]
 
 
-# Cookies illisibles parce que le navigateur est ouvert : yt-dlp s'arrête avant même de
-# contacter le site, qui n'en a souvent pas besoin. Lasso réessaie alors sans cookies.
-COOKIES_LOCKED = "cookies_locked"
+# Cookies du navigateur illisibles, parce qu'il est ouvert (locked) ou parce qu'il les chiffre
+# pour lui seul, même fermé (encrypted, Chrome récent sous Windows) : yt-dlp s'arrête avant même
+# de contacter le site, qui n'en a souvent pas besoin. Lasso réessaie alors sans cookies.
+COOKIES_UNREADABLE = ("cookies_locked", "cookies_encrypted")
 
 
-def after_retry(key):
-    """Conseil à donner quand l'essai sans cookies échoue aussi : si le site exige une
-    connexion, c'est bien le navigateur ouvert qui bloque ; sinon, la vraie cause."""
-    return COOKIES_LOCKED if key == "login" else key
+def after_retry(first, key):
+    """Conseil à donner quand l'essai sans cookies échoue aussi (`key`) : si le site exige une
+    connexion, c'est bien la lecture des cookies qui bloque (`first`) ; sinon, la vraie cause."""
+    return first if key == "login" else key
 
 
 def classify(text):
