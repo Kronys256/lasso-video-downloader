@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "An Lasso senden"
+  },
+  "description": {
+    "message": "Sendet die geöffnete Seite und die Cookies ihrer Website an die App Lasso auf Ihrem Computer, die das Video lädt."
+  },
+  "download": {
+    "message": "Herunterladen"
+  },
+  "queue": {
+    "message": "Zur Warteschlange"
+  },
+  "cookies": {
+    "message": "Cookies von {site} senden"
+  },
+  "cookiesTip": {
+    "message": "Für Videos, die eine Anmeldung verlangen."
+  },
+  "cookiesWarn": {
+    "message": "Diese Cookies geben Zugriff auf Ihr Konto auf dieser Website. Sie gehen nur an Lasso auf diesem Computer und werden nach dem Download gelöscht."
+  },
+  "forget": {
+    "message": "Zugriff auf {site} entziehen"
+  },
+  "connect": {
+    "message": "Mit Lasso verbinden"
+  },
+  "connectMsg": {
+    "message": "Lassen Sie diesen Browser einmal in Lasso zu, um Videos zu senden."
+  },
+  "waiting": {
+    "message": "Klicken Sie in Lasso auf Zulassen, wenn dort dieser Code steht:"
+  },
+  "offline": {
+    "message": "Lasso antwortet nicht. Öffnen Sie es und schalten Sie „Videos von der Erweiterung empfangen“ unter Netzwerk und Konten ein."
+  },
+  "retry": {
+    "message": "Erneut versuchen"
+  },
+  "back": {
+    "message": "Zurück"
+  },
+  "nopage": {
+    "message": "Öffnen Sie zuerst die Seite eines Videos und klicken Sie dann auf das Lasso-Symbol."
+  },
+  "sent": {
+    "message": "An Lasso gesendet."
+  },
+  "duplicate": {
+    "message": "Dieses Video ist bereits in der Warteschlange von Lasso."
+  },
+  "denied": {
+    "message": "Ohne Zugriff auf {site} kann Lasso die Cookies nicht verwenden. Sie können das Häkchen entfernen und nur den Link senden."
+  },
+  "failed": {
+    "message": "Lasso konnte dieses Video nicht annehmen. Versuchen Sie es erneut."
+  },
+  "noytdlp": {
+    "message": "In Lasso fehlt yt-dlp. Installieren Sie es dort und versuchen Sie es erneut."
+  }
+}

@@ -8,10 +8,11 @@
    son exécutable, puis la relance : sous Windows, un programme en cours d'exécution ne
    peut pas remplacer ses propres fichiers.
 
-Seuls l'exécutable et _internal/ sont remplacés : settings.json, bin/, archive.txt et
+Seuls l'exécutable et _internal/ sont remplacés : settings.json, bin/, extension/, archive.txt et
 tout fichier que l'utilisateur aurait rangé dans le dossier restent intacts.
 """
 import hashlib
+import io
 import json
 import os
 import re
@@ -33,6 +34,10 @@ API_URL = os.environ.get("YTDL_UPDATE_URL") or "https://api.github.com/repos/%s/
 RELEASES_URL = "https://api.github.com/repos/%s/releases?per_page=100" % REPO
 RELEASES_PAGE = "https://github.com/%s/releases" % REPO
 SUMS = "SHA256SUMS.txt"
+# Extension de navigateur, jointe à chaque release : on prend celle de la version installée.
+# LASSO_EXTENSION_URL remplace l'adresse (tests avec un faux serveur de releases).
+EXTENSION = "Lasso-extension.zip"
+EXTENSION_URL = os.environ.get("LASSO_EXTENSION_URL") or "https://github.com/%s/releases/download/v%%s/" % REPO
 # L'archive (<nom>-windows.zip, <nom>-linux.tar.gz), son dossier racine et l'exécutable
 # portent le nom de l'application : "Lasso" à partir de la 1.7, "YTDL-Interface" avant.
 # Les deux sont acceptés, le plus récent d'abord, pour franchir le changement de nom.
@@ -147,9 +152,7 @@ def download(info, progress=None):
     if info.get("sums_url"):
         with _open(info["sums_url"]) as resp:
             sums = resp.read().decode("utf-8", "replace")
-        expected = next((line.split()[0].lower() for line in sums.splitlines()
-                         if line.split() and line.split()[-1].lstrip("*") == name), None)
-        if expected != digest.hexdigest():
+        if _checksum(sums, name) != digest.hexdigest():
             raise RuntimeError("SHA-256 : l'archive téléchargée ne correspond pas à la release.")
     target = os.path.join(stage, "new")
     if name.endswith(".zip"):
@@ -167,6 +170,42 @@ def download(info, progress=None):
     if progress:
         progress(100.0)
     return root
+
+
+def _checksum(sums, name):
+    return next((line.split()[0].lower() for line in sums.splitlines()
+                 if line.split() and line.split()[-1].lstrip("*") == name), None)
+
+
+def extension_dir():
+    """Dossier de l'extension à charger dans le navigateur : à côté de l'application, hors de
+    _internal/, pour qu'il survive aux mises à jour. Depuis les sources, celui du dépôt."""
+    return os.path.join(app_dir(), "extension")
+
+
+def extension_version():
+    """Version de l'extension présente sur le disque, ou "" si elle n'y est pas."""
+    try:
+        with open(os.path.join(extension_dir(), "manifest.json"), encoding="utf-8") as f:
+            return str(json.load(f).get("version") or "")
+    except (OSError, ValueError):
+        return ""
+
+
+def download_extension(version):
+    """Télécharge, vérifie et extrait l'extension jointe à la release `version`."""
+    base = EXTENSION_URL % version if "%s" in EXTENSION_URL else EXTENSION_URL
+    with _open(base + EXTENSION, timeout=60) as resp:
+        data = resp.read(20 * 1024 * 1024)
+    with _open(base + SUMS) as resp:
+        sums = resp.read().decode("utf-8", "replace")
+    if _checksum(sums, EXTENSION) != hashlib.sha256(data).hexdigest():
+        raise RuntimeError("SHA-256 : l'archive téléchargée ne correspond pas à la release.")
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        if "manifest.json" not in zf.namelist():
+            raise RuntimeError("Archive inattendue : extension introuvable.")
+        # Par-dessus l'ancienne : le navigateur retient l'emplacement du dossier
+        zf.extractall(extension_dir())
 
 
 def installed_exe(dst):

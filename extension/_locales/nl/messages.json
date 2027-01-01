@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "Naar Lasso sturen"
+  },
+  "description": {
+    "message": "Stuurt de geopende pagina en de cookies van de site naar de app Lasso op uw computer, die de video downloadt."
+  },
+  "download": {
+    "message": "Downloaden"
+  },
+  "queue": {
+    "message": "Aan wachtrij toevoegen"
+  },
+  "cookies": {
+    "message": "Cookies van {site} meesturen"
+  },
+  "cookiesTip": {
+    "message": "Voor video's waarvoor u moet zijn aangemeld."
+  },
+  "cookiesWarn": {
+    "message": "Deze cookies geven toegang tot uw account op deze site. Ze gaan alleen naar Lasso, op deze computer, en worden na de download gewist."
+  },
+  "forget": {
+    "message": "Toegang tot {site} intrekken"
+  },
+  "connect": {
+    "message": "Verbinden met Lasso"
+  },
+  "connectMsg": {
+    "message": "Sta deze browser één keer toe in Lasso om video's te sturen."
+  },
+  "waiting": {
+    "message": "Klik in Lasso op Toestaan als u daar deze code ziet:"
+  },
+  "offline": {
+    "message": "Lasso reageert niet. Open het en zet „Video's van de extensie ontvangen” aan bij Netwerk en accounts."
+  },
+  "retry": {
+    "message": "Opnieuw proberen"
+  },
+  "back": {
+    "message": "Terug"
+  },
+  "nopage": {
+    "message": "Open eerst de pagina van een video en klik dan op het Lasso-pictogram."
+  },
+  "sent": {
+    "message": "Naar Lasso gestuurd."
+  },
+  "duplicate": {
+    "message": "Deze video staat al in de wachtrij van Lasso."
+  },
+  "denied": {
+    "message": "Zonder toegang tot {site} kan Lasso de cookies niet gebruiken. U kunt het vakje uitzetten en alleen de link sturen."
+  },
+  "failed": {
+    "message": "Lasso kon deze video niet aannemen. Probeer het opnieuw."
+  },
+  "noytdlp": {
+    "message": "yt-dlp ontbreekt in Lasso. Installeer het daar en probeer het opnieuw."
+  }
+}

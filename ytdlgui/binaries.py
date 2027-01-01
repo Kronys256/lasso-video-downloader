@@ -162,7 +162,7 @@ def _iter_archive(path):
                         yield member.name, src
 
 
-def download_ffmpeg(progress_cb=None, status_cb=None):
+def download_ffmpeg(progress_cb=None, status_cb=None, url=FFMPEG_RELEASE_URL):
     """Télécharge un build ffmpeg (BtbN GPL) et extrait ffmpeg/ffprobe dans bin/.
 
     Le téléchargement occupe 0-90% de la progression, l'extraction 90-100%.
@@ -176,7 +176,7 @@ def download_ffmpeg(progress_cb=None, status_cb=None):
             progress_cb(min(100.0, blocks * bsize * 100.0 / total) * 0.9)
 
     try:
-        urllib.request.urlretrieve(FFMPEG_RELEASE_URL, tmp_archive, reporthook=hook)
+        urllib.request.urlretrieve(url, tmp_archive, reporthook=hook)
         if status_cb:
             status_cb("extracting")
         wanted = (FFMPEG_NAME, FFPROBE_NAME)
@@ -246,15 +246,3 @@ def download_deno(progress_cb=None, status_cb=None):
     if progress_cb:
         progress_cb(100.0)
     return out_path
-
-
-def get_version(ytdlp_path):
-    try:
-        out = subprocess.run(
-            [ytdlp_path, "--version"],
-            capture_output=True, text=True, timeout=30,
-            creationflags=CREATE_NO_WINDOW,
-        )
-        return out.stdout.strip()
-    except Exception:
-        return ""

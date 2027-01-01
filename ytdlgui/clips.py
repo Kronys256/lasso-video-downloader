@@ -17,11 +17,13 @@ import time
 import urllib.parse
 
 from . import command as cmdmod
+from . import hints
 from .binaries import CREATE_NO_WINDOW, IS_WINDOWS
 from .streamproxy import Target
 
 CLIP_PREFIX = "ytdl-clip-"
 PREVIEW_PREFIX = "ytdl-preview-"
+COOKIES_PREFIX = "ytdl-cookies-"   # contient un cookies.txt : effacé dès que possible
 
 
 class ClipError(Exception):
@@ -34,7 +36,21 @@ class ClipError(Exception):
 
 
 def resolve(ytdlp, cfg, url, on_proc=None, timeout=180):
-    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises."""
+    """Informations complètes d'une vidéo (`yt-dlp -J`), URL de flux comprises. Si les
+    cookies du navigateur sont illisibles, nouvel essai sans eux."""
+    try:
+        return _resolve(ytdlp, cfg, url, on_proc, timeout)
+    except ClipError as locked:
+        if hints.classify(locked.detail) not in hints.COOKIES_UNREADABLE or not cfg.get("cookies_browser"):
+            raise
+        try:
+            return _resolve(ytdlp, dict(cfg, cookies_browser="", cookies_file=""), url, on_proc, timeout)
+        except ClipError as exc:
+            # Connexion exigée : c'est bien la lecture des cookies qui bloque
+            raise locked if hints.classify(exc.detail) == "login" else exc
+
+
+def _resolve(ytdlp, cfg, url, on_proc, timeout):
     # --flat-playlist : sur une playlist ou une chaîne, ne pas analyser chaque vidéo
     # (elle sera refusée par check_clippable) ; sans effet sur une vidéo seule.
     cmd = [ytdlp, "-J", "--no-playlist", "--flat-playlist", "--no-warnings"] + cmdmod.build_network_args(cfg) + [url]
@@ -156,8 +172,25 @@ def make_work_dir(prefix):
 
 
 def remove_work_dir(path):
-    if path and os.path.basename(path).startswith((CLIP_PREFIX, PREVIEW_PREFIX)):
+    if path and os.path.basename(path).startswith((CLIP_PREFIX, PREVIEW_PREFIX, COOKIES_PREFIX)):
         shutil.rmtree(path, ignore_errors=True)
+
+
+def purge_cookie_dirs(before=None):
+    """Efface les cookies.txt laissés par un arrêt brutal (dossiers créés avant `before`), ou
+    tous à la fermeture de l'application."""
+    base = tempfile.gettempdir()
+    try:
+        names = [n for n in os.listdir(base) if n.startswith(COOKIES_PREFIX)]
+    except OSError:
+        return
+    for name in names:
+        path = os.path.join(base, name)
+        try:
+            if before is None or os.path.getmtime(path) < before:
+                shutil.rmtree(path, ignore_errors=True)
+        except OSError:
+            pass
 
 
 def purge_stale_dirs(max_age=86400):

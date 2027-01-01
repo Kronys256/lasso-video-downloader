@@ -1,0 +1,62 @@
+{
+  "name": {
+    "message": "Enviar para o Lasso"
+  },
+  "description": {
+    "message": "Envia a página aberta e os cookies do site para a aplicação Lasso no seu computador, que transfere o vídeo."
+  },
+  "download": {
+    "message": "Transferir"
+  },
+  "queue": {
+    "message": "Adicionar à fila"
+  },
+  "cookies": {
+    "message": "Enviar os cookies de {site}"
+  },
+  "cookiesTip": {
+    "message": "Para vídeos que exigem sessão iniciada."
+  },
+  "cookiesWarn": {
+    "message": "Estes cookies dão acesso à sua conta neste site. Vão apenas para o Lasso, neste computador, e são apagados após o download."
+  },
+  "forget": {
+    "message": "Remover o acesso a {site}"
+  },
+  "connect": {
+    "message": "Ligar ao Lasso"
+  },
+  "connectMsg": {
+    "message": "Autorize uma vez este navegador no Lasso para lhe enviar vídeos."
+  },
+  "waiting": {
+    "message": "No Lasso, clique em Autorizar se vir lá este código:"
+  },
+  "offline": {
+    "message": "O Lasso não responde. Abra-o e ative «Receber vídeos da extensão» em Rede e contas."
+  },
+  "retry": {
+    "message": "Tentar de novo"
+  },
+  "back": {
+    "message": "Voltar"
+  },
+  "nopage": {
+    "message": "Abra primeiro a página de um vídeo e clique no ícone do Lasso."
+  },
+  "sent": {
+    "message": "Enviado para o Lasso."
+  },
+  "duplicate": {
+    "message": "Este vídeo já está na fila do Lasso."
+  },
+  "denied": {
+    "message": "Sem acesso a {site}, o Lasso não pode usar os cookies. Pode desmarcar a caixa e enviar só a ligação."
+  },
+  "failed": {
+    "message": "O Lasso não conseguiu aceitar este vídeo. Tente de novo."
+  },
+  "noytdlp": {
+    "message": "Falta o yt-dlp no Lasso. Instale-o no Lasso e tente de novo."
+  }
+}

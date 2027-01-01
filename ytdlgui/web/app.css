@@ -580,6 +580,9 @@ input, textarea { caret-color: var(--accent-ink); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-3); }
 .dot--ok { background: var(--ok); }
 .dot--bad { background: var(--bad); }
+/* Mise à jour disponible : ambre fixe (l'ambre qui pulse est une vérification en cours) */
+.dot--update { background: var(--warn); }
+.bin--update .bin__val { color: var(--warn); font-family: var(--font-ui); font-weight: 600; }
 .dot--busy { background: var(--warn); animation: pulse 1.2s var(--ease) infinite; }
 
 .prefs { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -829,6 +832,11 @@ button.chip--warn:hover { color: var(--warn); border-color: color-mix(in srgb, v
 .link__hint { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .link__hint svg { width: 13px; height: 13px; }
 /* Conseil d'erreur dans les fenêtres d'analyse et de l'éditeur */
+/* Installation de l'extension de navigateur */
+.ext__files { margin-top: var(--sp-4); }
+.ext__files pre.out { overflow-wrap: anywhere; }
+.ext__files .row__actions { margin-top: var(--sp-3); }
+
 .hint-box { display: grid; gap: var(--sp-2); justify-items: start; margin: var(--sp-3) 0; }
 .hint-box strong { color: var(--warn); }
 .hint-box p { margin: 0; color: var(--text); }
@@ -1072,7 +1080,7 @@ button.chip--warn:hover { color: var(--warn); border-color: color-mix(in srgb, v
 .dialog__head .btn { margin-left: auto; }
 .dialog__body { padding: var(--sp-2) var(--sp-6) var(--sp-5); overflow: auto; min-height: 0; flex: 1; }
 .dialog__msg { margin: 0; white-space: pre-line; color: var(--text-2); }
-.dialog__foot { display: flex; align-items: center; gap: var(--sp-2); justify-content: flex-end; padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--line); }
+.dialog__foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); justify-content: flex-end; padding: var(--sp-4) var(--sp-6); border-top: 1px solid var(--line); }
 .dialog__foot .spacer { flex: 1; }
 /* Pas d'icône dans un carré teinté en tête de fenêtre : un avertissement ou une erreur se
    lit à la couleur du titre. */
